@@ -1,0 +1,2863 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>우리 반 미술관 - 실시간 학생 가상 전시회</title>
+  <!-- QR Code Generator Library -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <!-- Google Fonts: Jua & Noto Sans KR -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+
+  <style>
+    /* =====================================================================
+       1. DESIGN TOKENS & BASE RESET (PURE CSS - NO EXTERNAL TAILWIND CDN)
+       ===================================================================== */
+    :root {
+      --bg-cream: #FAF6EE;
+      --card-warm: #FFFDF9;
+      --wood-dark: #4A3525;
+      --wood-mid: #8B5A2B;
+      --border-warm: #E8DEC8;
+      --shadow-warm: #E2D5BC;
+      --leaf-green: #58B07C;
+      --leaf-dark: #3E8E61;
+      --amber-main: #F4A261;
+      --amber-dark: #D98543;
+      --red-main: #E76F51;
+      --text-main: #3D312A;
+      --text-sub: #7A6655;
+      --radius-xl: 28px;
+      --radius-lg: 20px;
+      --radius-md: 14px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-cream);
+      background-image: radial-gradient(#E5DEC9 1.3px, transparent 1.3px);
+      background-size: 24px 24px;
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+      line-height: 1.5;
+    }
+
+    .font-jua {
+      font-family: 'Jua', sans-serif;
+      letter-spacing: 0.02em;
+    }
+
+    .font-mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* =====================================================================
+       2. ANIMAL CROSSING COZY UI COMPONENTS & BUTTONS
+       ===================================================================== */
+    .ac-card {
+      background: var(--card-warm);
+      border: 3px solid var(--border-warm);
+      border-radius: var(--radius-xl);
+      box-shadow: 0 7px 0 var(--shadow-warm), 0 12px 24px rgba(92, 64, 51, 0.08);
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease;
+    }
+
+    .ac-card-hover {
+      cursor: pointer;
+    }
+
+    .ac-card-hover:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 11px 0 #D8C7A8, 0 16px 28px rgba(92, 64, 51, 0.12);
+    }
+
+    .ac-btn {
+      font-family: 'Jua', sans-serif;
+      border-radius: 9999px;
+      border: none;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 18px;
+      font-size: 0.95rem;
+      user-select: none;
+      transition: all 0.14s cubic-bezier(0.34, 1.56, 0.64, 1);
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .ac-btn:active {
+      transform: translateY(3px);
+    }
+
+    .ac-btn-sm {
+      padding: 6px 13px;
+      font-size: 0.85rem;
+    }
+
+    .ac-btn-lg {
+      padding: 13px 26px;
+      font-size: 1.1rem;
+    }
+
+    .ac-btn-green {
+      background: var(--leaf-green);
+      color: #FFFFFF;
+      border: 3px solid #449665;
+      box-shadow: 0 4px 0 #3A8257;
+    }
+    .ac-btn-green:hover { background: #4FA371; }
+    .ac-btn-green:active { box-shadow: 0 1px 0 #3A8257; }
+
+    .ac-btn-amber {
+      background: var(--amber-main);
+      color: #FFFFFF;
+      border: 3px solid var(--amber-dark);
+      box-shadow: 0 4px 0 #B86B30;
+    }
+    .ac-btn-amber:hover { background: #EC9652; }
+    .ac-btn-amber:active { box-shadow: 0 1px 0 #B86B30; }
+
+    .ac-btn-cream {
+      background: #FFF9EC;
+      color: #5C4033;
+      border: 3px solid var(--shadow-warm);
+      box-shadow: 0 4px 0 #D5C4A6;
+    }
+    .ac-btn-cream:hover { background: #F7EFE0; }
+    .ac-btn-cream:active { box-shadow: 0 1px 0 #D5C4A6; }
+
+    .ac-btn-red {
+      background: var(--red-main);
+      color: #FFFFFF;
+      border: 3px solid #C8563B;
+      box-shadow: 0 4px 0 #A8432B;
+    }
+    .ac-btn-red:hover { background: #DC6143; }
+
+    /* Inputs */
+    .ac-input, .ac-select, .ac-textarea {
+      width: 100%;
+      padding: 10px 14px;
+      border-radius: var(--radius-md);
+      border: 2px solid #DFD2B8;
+      background: #FFFFFF;
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 0.92rem;
+      transition: border-color 0.15s ease;
+    }
+
+    .ac-input:focus, .ac-select:focus, .ac-textarea:focus {
+      outline: none;
+      border-color: var(--leaf-green);
+    }
+
+    .field-label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: #5C4033;
+      margin-bottom: 5px;
+    }
+
+    /* =====================================================================
+       3. HEADER & SYNC STATUS BAR
+       ===================================================================== */
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(255, 253, 249, 0.95);
+      backdrop-filter: blur(8px);
+      border-bottom: 4px solid var(--border-warm);
+      padding: 10px 16px;
+      box-shadow: 0 2px 10px rgba(92, 64, 51, 0.05);
+    }
+
+    .header-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+    }
+
+    .brand-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 16px;
+      background: var(--leaf-green);
+      border: 2px solid var(--leaf-dark);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5rem;
+      flex-shrink: 0;
+    }
+
+    .brand-title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .brand-title {
+      font-family: 'Jua', sans-serif;
+      font-size: 1.45rem;
+      color: var(--wood-dark);
+      line-height: 1.1;
+    }
+
+    .class-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 800;
+      background: #FEF3C7;
+      color: #92400E;
+      border: 1px solid rgba(245, 158, 11, 0.45);
+    }
+
+    .sync-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 4px;
+      flex-wrap: wrap;
+    }
+
+    .sync-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      border: 1px solid;
+    }
+
+    .sync-connected {
+      background: #D1FAE5;
+      color: #065F46;
+      border-color: #6EE7B7;
+    }
+
+    .sync-connecting {
+      background: #E0F2FE;
+      color: #075985;
+      border-color: #7DD3FC;
+    }
+
+    .sync-error {
+      background: #FEE2E2;
+      color: #991B1B;
+      border-color: #FCA5A5;
+    }
+
+    .btn-sync-refresh {
+      background: #FFFFFF;
+      border: 1.5px solid #DFD2B8;
+      border-radius: 999px;
+      padding: 2px 9px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: #5C4033;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .btn-sync-refresh:hover { background: #FAF3E3; }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Active Artist Banner */
+    .active-artist-bar {
+      background: #E9F5EE;
+      border-bottom: 2px solid #C5E3D1;
+      padding: 8px 16px;
+    }
+
+    .active-bar-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.85rem;
+    }
+
+    .mini-avatar {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      overflow: hidden;
+      border: 2px solid var(--leaf-green);
+      background: #FFF;
+      flex-shrink: 0;
+    }
+
+    /* =====================================================================
+       4. MAIN LAYOUT CONTAINERS & GRIDS
+       ===================================================================== */
+    .main-container {
+      flex: 1;
+      max-width: 1200px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 24px 16px 48px;
+    }
+
+    .section-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+    }
+
+    .lobby-hero {
+      padding: 20px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      background: linear-gradient(135deg, #FFFDF9 0%, #FAF3E3 100%);
+    }
+
+    .hero-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .hero-emoji {
+      font-size: 2.6rem;
+      animation: floatSlow 3.2s ease-in-out infinite;
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-5px); }
+    }
+
+    .empty-state-card {
+      padding: 48px 24px;
+      text-align: center;
+      max-width: 600px;
+      margin: 24px auto;
+    }
+
+    .empty-icon-circle {
+      width: 88px;
+      height: 88px;
+      margin: 0 auto 16px;
+      border-radius: 50%;
+      background: #FEF3C7;
+      border: 4px solid #FCD34D;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.8rem;
+    }
+
+    .galleries-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 20px;
+    }
+
+    .gallery-door-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+    }
+
+    .door-top-bar {
+      padding: 10px 18px;
+      background: #FAF3E3;
+      border-bottom: 2px solid var(--border-warm);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .door-body {
+      padding: 18px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .door-avatar {
+      width: 76px;
+      height: 76px;
+      border-radius: 20px;
+      border: 3px solid var(--border-warm);
+      overflow: hidden;
+      flex-shrink: 0;
+      background: #FFF;
+    }
+
+    .door-footer {
+      padding: 10px 18px;
+      background: #FAF6EE;
+      border-top: 2px solid #F0E6D2;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #6B5644;
+    }
+
+    /* =====================================================================
+       5. EXHIBITION ROOM WALLS, FRAMES & SLOTS
+       ===================================================================== */
+    .wall-cream-museum {
+      background: linear-gradient(180deg, #FBF8F1 0%, #F3ECE0 84%, #C89F74 84%, #B5895C 100%);
+    }
+    .wall-sage-botanical {
+      background: linear-gradient(180deg, #E6F0E8 0%, #D4E4D7 84%, #9C7A54 84%, #876642 100%);
+    }
+    .wall-brick-studio {
+      background-color: #E8CFC1;
+      background-image:
+        linear-gradient(180deg, rgba(255,248,244,0.6) 0%, rgba(235,205,190,0.4) 84%, #7A543E 84%, #63422F 100%),
+        repeating-linear-gradient(0deg, transparent, transparent 22px, rgba(160,105,85,0.15) 22px, rgba(160,105,85,0.15) 24px);
+    }
+    .wall-starry-night {
+      background: linear-gradient(180deg, #1E293B 0%, #334155 84%, #475569 84%, #334155 100%);
+    }
+    .wall-sakura-pink {
+      background: linear-gradient(180deg, #FDF0F3 0%, #F9DFE6 84%, #D8A48F 84%, #C28E79 100%);
+    }
+    .wall-ac-meadow {
+      background: linear-gradient(180deg, #BAE6FD 0%, #E0F2FE 68%, #86EFAC 68%, #4ADE80 84%, #C28E5C 84%, #A67444 100%);
+    }
+
+    .exhibition-wall {
+      border-radius: 32px;
+      border: 4px solid #D6C6AB;
+      box-shadow: 0 14px 30px rgba(61, 49, 42, 0.14);
+      padding: 24px;
+      transition: all 0.3s ease;
+    }
+
+    .wall-slots-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 28px;
+      align-items: start;
+      margin-top: 20px;
+    }
+
+    .spotlight {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .spotlight::before {
+      content: '';
+      position: absolute;
+      top: -16px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 72%;
+      height: 14px;
+      background: radial-gradient(ellipse at center, rgba(255, 246, 200, 0.9) 0%, rgba(255, 246, 200, 0) 75%);
+      pointer-events: none;
+    }
+
+    /* Frame Styles */
+    .frame-classic-gold {
+      border: 12px solid #D4AF37;
+      box-shadow: inset 0 0 0 3px #8A6D1B, 0 0 0 3px #AA8722, 0 10px 20px rgba(0,0,0,0.22);
+      background: #FFFDF8;
+      padding: 6px;
+    }
+    .frame-warm-wood {
+      border: 12px solid #8B5A2B;
+      box-shadow: inset 0 0 0 2px #5C3A18, 0 0 0 2px #6D4520, 0 10px 20px rgba(0,0,0,0.2);
+      background: #FAF3E3;
+      padding: 6px;
+    }
+    .frame-modern-black {
+      border: 10px solid #222222;
+      box-shadow: inset 0 0 0 1px #444, 0 10px 20px rgba(0,0,0,0.22);
+      background: #FFFFFF;
+      padding: 8px;
+    }
+    .frame-pastel-white {
+      border: 11px solid #FFFFFF;
+      box-shadow: inset 0 0 0 2px #E5DEC9, 0 0 0 2px #E5DEC9, 0 10px 20px rgba(92,64,51,0.16);
+      background: #FFFDF9;
+      padding: 5px;
+    }
+    .frame-cute-mint {
+      border: 11px solid #76C893;
+      box-shadow: inset 0 0 0 3px #FFF, 0 0 0 2px #52B69A, 0 10px 20px rgba(0,0,0,0.16);
+      background: #FFFFFF;
+      padding: 5px;
+    }
+    .frame-pastel-pink {
+      border: 11px solid #F4A2B8;
+      box-shadow: inset 0 0 0 3px #FFF, 0 0 0 2px #E07A96, 0 10px 20px rgba(0,0,0,0.16);
+      background: #FFFFFF;
+      padding: 5px;
+    }
+
+    .artwork-aspect {
+      aspect-ratio: 4 / 3;
+      background: #EAE2D3;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .artwork-aspect img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .museum-placard {
+      margin-top: 14px;
+      background: rgba(255, 253, 249, 0.96);
+      border: 2px solid var(--shadow-warm);
+      border-radius: 14px;
+      padding: 10px 14px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+      max-width: 260px;
+      width: 100%;
+      text-align: center;
+    }
+
+    .empty-wall-slot-btn {
+      width: 100%;
+      max-width: 250px;
+      aspect-ratio: 4 / 3;
+      border-radius: 18px;
+      border: 3px dashed rgba(92, 64, 51, 0.45);
+      background: rgba(255, 255, 255, 0.48);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      color: #4A3525;
+      padding: 16px;
+      transition: all 0.18s ease;
+    }
+    .empty-wall-slot-btn:hover {
+      background: rgba(255, 255, 255, 0.85);
+      transform: scale(1.02);
+    }
+
+    .empty-wall-slot-guest {
+      width: 100%;
+      max-width: 240px;
+      aspect-ratio: 4 / 3;
+      border-radius: 18px;
+      border: 2px dashed rgba(0, 0, 0, 0.12);
+      background: rgba(255, 255, 255, 0.2);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: rgba(0, 0, 0, 0.35);
+    }
+
+    /* =====================================================================
+       6. GUESTBOOK & TEACHER TABLE
+       ===================================================================== */
+    .gb-form {
+      background: #FAF6EE;
+      padding: 16px;
+      border-radius: 18px;
+      border: 2px solid var(--border-warm);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: flex-end;
+    }
+
+    .gb-entry-card {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      background: #FFFDF9;
+      padding: 14px;
+      border-radius: 18px;
+      border: 2px solid #F0E6D2;
+    }
+
+    .teacher-stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 16px;
+    }
+
+    .teacher-table-wrap {
+      overflow-x: auto;
+    }
+
+    .teacher-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.9rem;
+    }
+
+    .teacher-table th {
+      padding: 12px 14px;
+      background: #FAF6EE;
+      border-bottom: 2px solid var(--border-warm);
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: #6B5644;
+    }
+
+    .teacher-table td {
+      padding: 12px 14px;
+      border-bottom: 1px solid #F0E6D2;
+      vertical-align: middle;
+    }
+
+    /* =====================================================================
+       7. MODALS & CUSTOMIZER CONTROLS
+       ===================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(30, 22, 16, 0.58);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      overflow-y: auto;
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 860px;
+      max-height: 92vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: var(--card-warm);
+    }
+
+    .modal-box-sm {
+      max-width: 480px;
+    }
+
+    .modal-box-md {
+      max-width: 740px;
+    }
+
+    .modal-header {
+      padding: 16px 22px;
+      background: #FAF3E3;
+      border-bottom: 2px solid var(--border-warm);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .modal-close-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      border: 2px solid var(--border-warm);
+      font-weight: 900;
+      color: #6B5644;
+      cursor: pointer;
+    }
+
+    .modal-body {
+      padding: 20px 22px;
+      overflow-y: auto;
+    }
+
+    .modal-footer {
+      padding: 14px 22px;
+      background: #FAF3E3;
+      border-top: 2px solid var(--border-warm);
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    .two-col-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 22px;
+    }
+
+    @media (min-width: 768px) {
+      .two-col-grid {
+        grid-template-columns: 5fr 7fr;
+      }
+      .two-col-equal {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .cust-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      background: #F3ECE0;
+      padding: 6px;
+      border-radius: 16px;
+    }
+
+    .cust-tab-btn {
+      padding: 7px 12px;
+      border-radius: 12px;
+      border: none;
+      font-size: 0.78rem;
+      font-weight: 800;
+      cursor: pointer;
+      background: transparent;
+      color: #7A6655;
+      transition: all 0.15s;
+    }
+
+    .cust-tab-btn.active {
+      background: #FFFFFF;
+      color: #4A3525;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+    }
+
+    .option-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(105px, 1fr));
+      gap: 8px;
+    }
+
+    .opt-chip {
+      padding: 8px 10px;
+      border-radius: 12px;
+      border: 2px solid var(--shadow-warm);
+      background: #FFFFFF;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #5C4033;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.12s;
+    }
+
+    .opt-chip.selected {
+      border-color: var(--leaf-green);
+      background: #E9F5EE;
+      color: #2D5A40;
+    }
+
+    .swatch-dot {
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      border: 1px solid rgba(0,0,0,0.2);
+      flex-shrink: 0;
+    }
+
+    /* Toast */
+    .toast-banner {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 60;
+      background: #3D312A;
+      color: #FFFFFF;
+      padding: 12px 22px;
+      border-radius: 999px;
+      box-shadow: 0 10px 24px rgba(0,0,0,0.25);
+      font-size: 0.88rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- =====================================================================
+       TOP HEADER & REAL-TIME SYNC STATUS BAR
+       ===================================================================== -->
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="brand-box" onclick="navigateTo('lobby')">
+        <div class="brand-icon">🏛️</div>
+        <div>
+          <div class="brand-title-row">
+            <h1 class="brand-title">우리 반 미술관</h1>
+            <span class="class-pill">
+              학급코드: <strong id="header-class-code" class="font-mono" style="margin-left:4px;">DEFAULT</strong>
+            </span>
+          </div>
+          <div class="sync-row">
+            <span id="sync-status-badge" class="sync-badge sync-connecting">
+              <span id="sync-status-text">🔄 실시간 클라우드 연결 중...</span>
+            </span>
+            <button type="button" onclick="event.stopPropagation(); manualForceSync();" class="btn-sync-refresh" title="지금 바로 최신 데이터 불러오기">
+              🔄 새로고침
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button type="button" onclick="navigateTo('lobby')" class="ac-btn ac-btn-cream ac-btn-sm">
+          🏢 미술관 로비
+        </button>
+        <button type="button" onclick="openMyStudioOrRegister()" class="ac-btn ac-btn-green ac-btn-sm">
+          🎨 내 전시실 꾸미기
+        </button>
+        <button type="button" onclick="openTeacherModal()" class="ac-btn ac-btn-amber ac-btn-sm">
+          👩‍🏫 교사 / QR 코드
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Active Student Quick Bar -->
+  <div id="active-artist-bar" class="active-artist-bar hidden">
+    <div class="active-bar-inner">
+      <div style="display:flex; align-items:center; gap:10px;">
+        <div id="bar-avatar" class="mini-avatar"></div>
+        <span style="font-weight:800; color:#2D5A40;">
+          현재 접속 작가: <span id="bar-artist-name" style="text-decoration:underline;"></span>
+        </span>
+        <span id="bar-gallery-title" style="font-size:0.78rem; color:#4C7A60;"></span>
+      </div>
+      <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+        <button type="button" onclick="openArtworkModal()" class="ac-btn ac-btn-green ac-btn-sm" style="padding:4px 12px; font-size:0.78rem;">
+          📸 작품 올리기
+        </button>
+        <button type="button" onclick="openArtistCustomizer(state.currentArtistId)" class="ac-btn ac-btn-cream ac-btn-sm" style="padding:4px 12px; font-size:0.78rem;">
+          🧸 캐릭터·전시실 편집
+        </button>
+        <button type="button" onclick="switchArtistAccount()" style="background:none; border:none; color:#6B7280; font-size:0.75rem; text-decoration:underline; cursor:pointer;">
+          작가 전환
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MAIN CONTENT VIEWS
+       ===================================================================== -->
+  <main class="main-container">
+
+    <!-- VIEW 1: MUSEUM BUILDING LOBBY -->
+    <section id="view-lobby" class="section-stack">
+      <div class="ac-card lobby-hero">
+        <div class="hero-left">
+          <div class="hero-emoji">🏫</div>
+          <div>
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <h2 class="font-jua" style="font-size:1.75rem; color:#4A3525;">우리 반 예술 미술관</h2>
+              <span class="class-pill">학급코드: <strong id="lobby-class-code-display" class="font-mono" style="margin-left:4px;">DEFAULT</strong></span>
+            </div>
+            <p style="font-size:0.88rem; color:#7A6655; margin-top:4px;">
+              같은 학급코드의 모든 친구들과 실시간으로 연결됩니다. 전시실 문을 열어 작품을 감상하고 방명록을 남겨보세요!
+            </p>
+          </div>
+        </div>
+
+        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+          <button type="button" onclick="openJoinClassModal()" class="ac-btn ac-btn-cream">
+            🔑 학급코드 입력
+          </button>
+          <button type="button" onclick="openArtistCustomizer(null)" class="ac-btn ac-btn-green">
+            ➕ 새 작가 등록
+          </button>
+        </div>
+      </div>
+
+      <!-- Empty State (0 Sample Artists on Initial Run) -->
+      <div id="lobby-empty-state" class="ac-card empty-state-card">
+        <div class="empty-icon-circle">🎨</div>
+        <h3 class="font-jua" style="font-size:1.7rem; color:#4A3525; margin-bottom:8px;">아직 등록된 전시회가 없어요!</h3>
+        <p style="color:#7A6655; font-size:0.94rem; margin-bottom:24px;">
+          첫 번째 작가가 되어 나만의 귀여운 캐릭터와 전시실을 꾸미고,<br />
+          직접 그린 멋진 작품을 액자에 걸어 실시간으로 친구들에게 보여주세요!
+        </p>
+        <div style="display:flex; flex-wrap:wrap; justify-content:center; gap:12px;">
+          <button type="button" onclick="openArtistCustomizer(null)" class="ac-btn ac-btn-green ac-btn-lg">
+            ➕ 새 작가 등록하기
+          </button>
+          <button type="button" onclick="openTeacherModal()" class="ac-btn ac-btn-amber ac-btn-lg">
+            👩‍🏫 교사용 QR 코드 열기
+          </button>
+        </div>
+      </div>
+
+      <!-- Museum Galleries Grid -->
+      <div id="lobby-galleries-container" class="hidden" style="display:flex; flex-direction:column; gap:14px;">
+        <div style="display:flex; align-items:center; justify-content:space-between; padding:0 4px;">
+          <h3 class="font-jua" style="font-size:1.3rem; color:#5C4033; display:flex; align-items:center; gap:8px;">
+            🚪 전시관 안내도
+            <span id="artist-count-badge" style="font-family:sans-serif; font-size:0.78rem; font-weight:800; padding:3px 10px; border-radius:999px; background:#E8DEC8; color:#5C4033;">0개 전시실</span>
+          </h3>
+          <span style="font-size:0.78rem; color:#8C7662;">전시실 카드를 누르면 입장합니다</span>
+        </div>
+
+        <div id="galleries-grid" class="galleries-grid"></div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: INDIVIDUAL ARTIST EXHIBITION ROOM -->
+    <section id="view-gallery" class="section-stack hidden">
+      <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;">
+        <button type="button" onclick="navigateTo('lobby')" class="ac-btn ac-btn-cream ac-btn-sm">
+          ⬅️ 미술관 로비로 나가기
+        </button>
+
+        <div id="gallery-owner-controls" class="hidden" style="display:flex; flex-wrap:wrap; gap:8px;">
+          <button type="button" onclick="openArtworkModal()" class="ac-btn ac-btn-green ac-btn-sm">
+            📸 새 작품 사진 올리기
+          </button>
+          <button type="button" onclick="openArtistCustomizer(state.viewingArtistId)" class="ac-btn ac-btn-amber ac-btn-sm">
+            🧸 캐릭터·벽지 꾸미기
+          </button>
+        </div>
+      </div>
+
+      <!-- Artist Room Header Banner -->
+      <div class="ac-card" style="padding:22px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:16px;">
+        <div style="display:flex; align-items:center; gap:16px; flex-wrap:wrap;">
+          <div id="gallery-artist-avatar" style="width:92px; height:92px; border-radius:24px; border:4px solid var(--border-warm); overflow:hidden; background:#FFF; flex-shrink:0;"></div>
+          <div>
+            <div style="display:inline-flex; align-items:center; gap:6px; padding:2px 10px; border-radius:999px; font-size:0.75rem; font-weight:800; background:#FEF3C7; color:#92400E; margin-bottom:4px;">
+              <span>✨ 개인 전시관</span>
+              <span id="gallery-floor-label">101호</span>
+            </div>
+            <h2 id="gallery-room-title" class="font-jua" style="font-size:1.75rem; color:#4A3525;">작가의 전시회</h2>
+            <p id="gallery-artist-bio" style="font-size:0.88rem; color:#7A6655; margin-top:2px;"></p>
+          </div>
+        </div>
+
+        <div style="display:flex; align-items:center; gap:16px; background:#FAF6EE; padding:12px 20px; border-radius:20px; border:2px solid var(--border-warm);">
+          <div style="text-align:center;">
+            <div style="font-size:0.72rem; font-weight:800; color:#8C7662;">전시 작품</div>
+            <div id="gallery-stat-artworks" class="font-jua" style="font-size:1.5rem; color:#58B07C;">0점</div>
+          </div>
+          <div style="width:2px; height:32px; background:var(--border-warm);"></div>
+          <div style="text-align:center;">
+            <div style="font-size:0.72rem; font-weight:800; color:#8C7662;">방명록</div>
+            <div id="gallery-stat-guestbook" class="font-jua" style="font-size:1.5rem; color:#E07A5F;">0개</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 6-Slot Exhibition Wall -->
+      <div id="exhibition-wall-canvas" class="exhibition-wall wall-cream-museum">
+        <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px;">
+          <span style="padding:5px 14px; border-radius:999px; background:rgba(255,255,255,0.88); font-size:0.76rem; font-weight:800; color:#5C4033;">
+            🖼️ 전시 벽면 (작품을 클릭하면 크게 감상할 수 있어요)
+          </span>
+          <span id="wall-theme-badge" style="padding:5px 12px; border-radius:999px; background:rgba(0,0,0,0.28); color:#FFF; font-size:0.75rem; font-weight:700;">
+            클래식 크림 미술관
+          </span>
+        </div>
+
+        <div id="wall-slots-grid" class="wall-slots-grid"></div>
+      </div>
+
+      <!-- Visitor Guestbook -->
+      <div class="ac-card" style="padding:24px; display:flex; flex-direction:column; gap:16px;">
+        <div style="border-bottom:2px solid #F0E6D2; padding-bottom:12px;">
+          <h3 class="font-jua" style="font-size:1.45rem; color:#4A3525;">📖 전시회 방명록</h3>
+          <p style="font-size:0.82rem; color:#7A6655;">작품을 감상한 느낀 점이나 응원 메시지를 친구에게 실시간으로 남겨보세요!</p>
+        </div>
+
+        <form onsubmit="submitGuestbookEntry(event)" class="gb-form">
+          <div style="flex:1 1 160px; max-width:200px;">
+            <label class="field-label">방문자 이름</label>
+            <input type="text" id="gb-author-name" required maxlength="15" placeholder="예: 3반 김민수" class="ac-input" />
+          </div>
+          <div style="flex:3 1 260px;">
+            <label class="field-label">감상평 & 느낀 점</label>
+            <input type="text" id="gb-message" required maxlength="150" placeholder="그림 색감이 정말 멋져요! 특히 1번 작품이 인상 깊었어요." class="ac-input" />
+          </div>
+          <div>
+            <button type="submit" class="ac-btn ac-btn-green" style="height:42px;">
+              💌 방명록 남기기
+            </button>
+          </div>
+        </form>
+
+        <div id="guestbook-list" style="display:flex; flex-direction:column; gap:10px;"></div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: TEACHER REAL-TIME DASHBOARD -->
+    <section id="view-teacher" class="section-stack hidden">
+      <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;">
+        <button type="button" onclick="navigateTo('lobby')" class="ac-btn ac-btn-cream ac-btn-sm">
+          ⬅️ 학생 미술관 화면으로
+        </button>
+        <button type="button" onclick="openTeacherModal()" class="ac-btn ac-btn-amber ac-btn-sm">
+          📱 학급 QR 코드 크게 보기
+        </button>
+      </div>
+
+      <div class="teacher-stats-grid">
+        <div class="ac-card" style="padding:18px; background:linear-gradient(135deg, #FFFBEB, #FEF3C7);">
+          <div style="font-size:0.75rem; font-weight:800; color:#92400E;">현재 학급코드</div>
+          <div id="td-class-code" class="font-mono" style="font-size:1.6rem; font-weight:900; color:#78350F; margin-top:4px;">DEFAULT</div>
+          <div style="font-size:0.72rem; color:#B45309; margin-top:4px;">QR 스캔 시 자동 연결</div>
+        </div>
+        <div class="ac-card" style="padding:18px;">
+          <div style="font-size:0.75rem; font-weight:800; color:#7A6655;">참여 작가 수</div>
+          <div id="td-total-artists" class="font-jua" style="font-size:1.9rem; color:#58B07C; margin-top:4px;">0명</div>
+          <div style="font-size:0.72rem; color:#8C7662; margin-top:4px;">실시간 등록 현황</div>
+        </div>
+        <div class="ac-card" style="padding:18px;">
+          <div style="font-size:0.75rem; font-weight:800; color:#7A6655;">전시된 총 작품 수</div>
+          <div id="td-total-artworks" class="font-jua" style="font-size:1.9rem; color:#3B82F6; margin-top:4px;">0점</div>
+          <div style="font-size:0.72rem; color:#8C7662; margin-top:4px;">액자 설치 완료 작품</div>
+        </div>
+        <div class="ac-card" style="padding:18px;">
+          <div style="font-size:0.75rem; font-weight:800; color:#7A6655;">누적 방명록 수</div>
+          <div id="td-total-guestbook" class="font-jua" style="font-size:1.9rem; color:#E07A5F; margin-top:4px;">0개</div>
+          <div style="font-size:0.72rem; color:#8C7662; margin-top:4px;">상호 감상 피드백</div>
+        </div>
+      </div>
+
+      <div class="ac-card" style="padding:22px;">
+        <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom:16px;">
+          <div>
+            <h3 class="font-jua" style="font-size:1.45rem; color:#4A3525;">👩‍🏫 실시간 학생 전시 진행 현황</h3>
+            <p style="font-size:0.8rem; color:#7A6655;">학생들이 전시실을 등록하거나 작품을 올리면 실시간으로 자동 업데이트됩니다.</p>
+          </div>
+          <button type="button" onclick="confirmResetClassData()" class="ac-btn ac-btn-red ac-btn-sm">
+            🗑️ 현재 학급 데이터 초기화
+          </button>
+        </div>
+
+        <div class="teacher-table-wrap">
+          <table class="teacher-table">
+            <thead>
+              <tr>
+                <th>작가 (캐릭터)</th>
+                <th>전시관 이름</th>
+                <th>전시 작품 수</th>
+                <th>받은 방명록</th>
+                <th>최근 활동</th>
+                <th style="text-align:right;">관리</th>
+              </tr>
+            </thead>
+            <tbody id="teacher-students-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- =====================================================================
+       MODAL 1: ANIMAL CROSSING CHARACTER & GALLERY CUSTOMIZER
+       ===================================================================== -->
+  <div id="modal-customizer" class="modal-backdrop hidden">
+    <div class="ac-card modal-box">
+      <div class="modal-header">
+        <h3 id="customizer-modal-title" class="font-jua" style="font-size:1.45rem; color:#4A3525;">🧸 새 작가 등록 & 캐릭터 꾸미기</h3>
+        <button type="button" onclick="closeModal('modal-customizer')" class="modal-close-btn">✕</button>
+      </div>
+
+      <div class="modal-body two-col-grid">
+        <!-- Left Preview -->
+        <div style="display:flex; flex-direction:column; align-items:center; gap:14px;">
+          <div id="customizer-avatar-preview" style="width:190px; height:190px; border-radius:34px; border:4px solid var(--border-warm); overflow:hidden; background:#FFF; box-shadow:0 8px 18px rgba(0,0,0,0.08);"></div>
+
+          <button type="button" onclick="randomizeCharacter()" class="ac-btn ac-btn-cream ac-btn-sm">
+            🎲 랜덤 캐릭터 뽑기
+          </button>
+
+          <div style="width:100%; background:#FAF6EE; padding:14px; border-radius:18px; border:2px solid var(--border-warm); display:flex; flex-direction:column; gap:10px;">
+            <div>
+              <label class="field-label">작가 이름 (학생 이름) *</label>
+              <input type="text" id="cust-name" maxlength="16" placeholder="예: 김하늘" class="ac-input" />
+            </div>
+            <div>
+              <label class="field-label">나만의 전시회 제목 *</label>
+              <input type="text" id="cust-gallery-title" maxlength="24" placeholder="예: 하늘이의 무지개 미술관" class="ac-input" />
+            </div>
+            <div>
+              <label class="field-label">전시회 한 줄 소개</label>
+              <input type="text" id="cust-bio" maxlength="60" placeholder="예: 제가 좋아하는 동물과 자연을 그렸어요!" class="ac-input" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Tabs & Options -->
+        <div style="display:flex; flex-direction:column; gap:14px;">
+          <div class="cust-tabs">
+            <button type="button" onclick="setCustTab('face')" class="cust-tab-btn active" data-tab="face">😊 얼굴·피부</button>
+            <button type="button" onclick="setCustTab('hair')" class="cust-tab-btn" data-tab="hair">💇 머리</button>
+            <button type="button" onclick="setCustTab('eyes')" class="cust-tab-btn" data-tab="eyes">👀 눈·코·입</button>
+            <button type="button" onclick="setCustTab('outfit')" class="cust-tab-btn" data-tab="outfit">👕 옷·액세서리</button>
+            <button type="button" onclick="setCustTab('room')" class="cust-tab-btn" data-tab="room">🏛️ 배경·전시실</button>
+          </div>
+
+          <div id="cust-options-panel" style="flex:1; background:#FAF6EE; padding:16px; border-radius:18px; border:2px solid var(--border-warm); display:flex; flex-direction:column; gap:16px; min-height:260px;"></div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" onclick="closeModal('modal-customizer')" class="ac-btn ac-btn-cream">취소</button>
+        <button type="button" onclick="saveArtistProfile()" class="ac-btn ac-btn-green">✅ 저장하고 전시실 입장</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL 2: ARTWORK UPLOAD, FRAME SELECTOR & WALL PLACEMENT
+       ===================================================================== -->
+  <div id="modal-artwork" class="modal-backdrop hidden">
+    <div class="ac-card modal-box modal-box-md">
+      <div class="modal-header">
+        <h3 id="artwork-modal-title" class="font-jua" style="font-size:1.45rem; color:#4A3525;">📸 작품 촬영 및 액자 설치</h3>
+        <button type="button" onclick="closeModal('modal-artwork')" class="modal-close-btn">✕</button>
+      </div>
+
+      <div class="modal-body two-col-grid two-col-equal">
+        <!-- Left Camera & Live Frame Preview -->
+        <div style="display:flex; flex-direction:column; align-items:center; gap:14px;">
+          <div style="width:100%; display:flex; gap:8px;">
+            <label class="ac-btn ac-btn-green" style="flex:1; cursor:pointer; font-size:0.86rem;">
+              📷 카메라로 찍기
+              <input type="file" accept="image/*" capture="environment" class="hidden" onchange="handleArtworkImageFile(event)" />
+            </label>
+            <label class="ac-btn ac-btn-cream" style="flex:1; cursor:pointer; font-size:0.86rem;">
+              🖼️ 앨범에서 선택
+              <input type="file" accept="image/*" class="hidden" onchange="handleArtworkImageFile(event)" />
+            </label>
+          </div>
+
+          <div style="width:100%; background:#F3ECE0; padding:20px; border-radius:18px; border:2px solid var(--shadow-warm); display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:240px;">
+            <div id="artwork-frame-preview" class="frame-warm-wood" style="max-width:230px; width:100%;">
+              <div class="artwork-aspect">
+                <img id="artwork-preview-img" src="" alt="작품 미리보기" class="hidden" />
+                <div id="artwork-preview-placeholder" style="text-align:center; padding:16px; color:#8C7662;">
+                  <div style="font-size:2rem; margin-bottom:4px;">🎨</div>
+                  <div style="font-size:0.75rem; font-weight:700;">위 버튼을 눌러 그림 사진을<br/>촬영하거나 선택하세요</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="museum-placard" style="max-width:220px;">
+              <div id="placard-preview-title" style="font-weight:800; font-size:0.8rem; color:#3D312A;">작품 제목</div>
+              <div id="placard-preview-desc" style="font-size:0.7rem; color:#7A6655; margin-top:2px;">작품 설명이 여기에 표시됩니다</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Frame & Placard Form -->
+        <div style="display:flex; flex-direction:column; gap:14px;">
+          <div>
+            <label class="field-label">1. 어울리는 액자 선택</label>
+            <div id="frame-options-grid" class="option-grid"></div>
+          </div>
+
+          <div>
+            <label class="field-label">2. 설치할 전시 벽면 위치</label>
+            <select id="art-slot-select" class="ac-select">
+              <option value="0">1번 자리 (왼쪽 위 메인 벽면)</option>
+              <option value="1">2번 자리 (가운데 위 중앙 벽면)</option>
+              <option value="2">3번 자리 (오른쪽 위 벽면)</option>
+              <option value="3">4번 자리 (왼쪽 아래 벽면)</option>
+              <option value="4">5번 자리 (가운데 아래 벽면)</option>
+              <option value="5">6번 자리 (오른쪽 아래 벽면)</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="field-label">3. 작품 제목 *</label>
+            <input type="text" id="art-title-input" maxlength="30" placeholder="예: 숲속의 작은 다람쥐 친구" oninput="updatePlacardPreview()" class="ac-input" />
+          </div>
+
+          <div>
+            <label class="field-label">4. 작품 설명 (명패에 적힐 내용)</label>
+            <textarea id="art-desc-input" rows="3" maxlength="140" placeholder="어떤 재료로 그렸는지, 무엇을 표현했는지 소개해 주세요!" oninput="updatePlacardPreview()" class="ac-textarea"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer" style="justify-content:space-between;">
+        <button type="button" id="btn-delete-artwork" onclick="deleteCurrentEditingArtwork()" class="hidden ac-btn ac-btn-red ac-btn-sm">
+          🗑️ 작품 내리기
+        </button>
+        <div style="display:flex; gap:10px; margin-left:auto;">
+          <button type="button" onclick="closeModal('modal-artwork')" class="ac-btn ac-btn-cream">취소</button>
+          <button type="button" onclick="saveArtworkItem()" class="ac-btn ac-btn-green">🖼️ 벽면에 설치하기</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL 3: ARTWORK LIGHTBOX
+       ===================================================================== -->
+  <div id="modal-lightbox" class="modal-backdrop hidden" style="background:rgba(15,12,10,0.82);" onclick="closeModal('modal-lightbox')">
+    <div style="max-width:760px; width:100%; display:flex; flex-direction:column; align-items:center; gap:16px;" onclick="event.stopPropagation()">
+      <div id="lightbox-frame" class="frame-classic-gold" style="max-width:100%;">
+        <img id="lightbox-img" src="" alt="작품 상세" style="max-height:60vh; width:auto; max-width:100%; object-fit:contain; display:block;" />
+      </div>
+
+      <div class="ac-card" style="padding:20px; max-width:500px; width:100%; text-align:center;">
+        <h4 id="lightbox-title" class="font-jua" style="font-size:1.5rem; color:#3D312A;">작품 제목</h4>
+        <p id="lightbox-artist" style="font-size:0.8rem; font-weight:800; color:#58B07C; margin-top:2px;">작가 이름</p>
+        <p id="lightbox-desc" style="font-size:0.88rem; color:#5C4033; margin-top:12px; background:#FAF6EE; padding:12px; border-radius:14px; border:1px solid var(--border-warm);"></p>
+        <button type="button" onclick="closeModal('modal-lightbox')" class="ac-btn ac-btn-cream ac-btn-sm" style="margin-top:14px;">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL 4: TEACHER CLASS CODE & QR CODE GENERATOR
+       ===================================================================== -->
+  <div id="modal-teacher" class="modal-backdrop hidden">
+    <div class="ac-card modal-box modal-box-sm">
+      <div class="modal-header" style="background:#FEF3C7; border-bottom-color:#FDE68A;">
+        <h3 class="font-jua" style="font-size:1.45rem; color:#78350F;">👩‍🏫 교사 학급코드 & QR 코드</h3>
+        <button type="button" onclick="closeModal('modal-teacher')" class="modal-close-btn">✕</button>
+      </div>
+
+      <div class="modal-body" style="text-align:center; display:flex; flex-direction:column; gap:16px;">
+        <p style="font-size:0.86rem; color:#6B5644;">
+          학급코드를 만들면 학생 접속용 <strong>QR 코드</strong>가 생성됩니다.<br />
+          학생들이 태블릿/스마트폰으로 QR 코드를 스캔하면 바로 우리 반 미술관에 실시간 입장합니다!
+        </p>
+
+        <div style="display:flex; gap:8px; max-width:360px; margin:0 auto; width:100%;">
+          <input type="text" id="teacher-class-input" maxlength="12" placeholder="예: ART302" class="ac-input font-mono" style="font-weight:900; font-size:1.1rem; text-align:center; text-transform:uppercase;" />
+          <button type="button" onclick="generateRandomClassCode()" class="ac-btn ac-btn-cream ac-btn-sm">🎲 새 코드</button>
+          <button type="button" onclick="applyTeacherClassCode()" class="ac-btn ac-btn-amber ac-btn-sm">적용</button>
+        </div>
+
+        <div style="background:#FFFFFF; padding:18px; border-radius:24px; border:4px solid #FDE68A; display:inline-flex; flex-direction:column; align-items:center; margin:0 auto;">
+          <div id="qrcode-container" style="padding:6px; background:#FFF;"></div>
+          <div id="qr-code-label" class="font-mono" style="margin-top:8px; font-weight:900; font-size:1.1rem; color:#78350F;">학급코드: DEFAULT</div>
+          <div id="qr-url-text" style="font-size:0.68rem; color:#9CA3AF; max-width:240px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; margin-top:2px;"></div>
+        </div>
+
+        <div style="display:flex; flex-wrap:wrap; justify-content:center; gap:10px;">
+          <button type="button" onclick="copyJoinUrl()" class="ac-btn ac-btn-cream ac-btn-sm">📋 초대 링크 복사</button>
+          <button type="button" onclick="openTeacherDashboard()" class="ac-btn ac-btn-green ac-btn-sm">📊 교사 실시간 현황판 열기</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL 5: STUDENT JOIN CLASS CODE
+       ===================================================================== -->
+  <div id="modal-join-class" class="modal-backdrop hidden">
+    <div class="ac-card modal-box modal-box-sm" style="padding:24px; text-align:center; gap:14px;">
+      <div style="font-size:2.5rem;">🔑</div>
+      <h3 class="font-jua" style="font-size:1.5rem; color:#4A3525;">학급코드 입력하기</h3>
+      <p style="font-size:0.84rem; color:#7A6655;">선생님이 알려주신 학급코드를 입력하면 같은 반 친구들과 실시간으로 연결됩니다.</p>
+      <input type="text" id="student-class-input" maxlength="12" placeholder="학급코드 입력 (예: ART302)" class="ac-input font-mono" style="font-weight:900; font-size:1.2rem; text-align:center; text-transform:uppercase;" />
+      <div style="display:flex; justify-content:center; gap:10px; margin-top:6px;">
+        <button type="button" onclick="closeModal('modal-join-class')" class="ac-btn ac-btn-cream">취소</button>
+        <button type="button" onclick="submitStudentClassCode()" class="ac-btn ac-btn-green">입장하기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast-banner" class="toast-banner hidden">
+    <span id="toast-icon">✨</span>
+    <span id="toast-msg">저장되었습니다!</span>
+  </div>
+
+  <!-- =====================================================================
+       FIREBASE FIRESTORE REAL-TIME SYNC MODULE
+       ===================================================================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, getDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+    let firebaseConfig = null;
+    try {
+      if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+        firebaseConfig = typeof __firebase_config === 'string' ? JSON.parse(__firebase_config) : __firebase_config;
+      }
+    } catch (e) {
+      console.error('Firebase config parse error:', e);
+    }
+
+    window.cloudSync = {
+      ready: false,
+      db: null,
+      auth: null,
+      user: null,
+      unsubscribe: null,
+      appId: appId
+    };
+
+    function getCleanClassCode(raw) {
+      return (raw || 'DEFAULT').toUpperCase().trim().replace(/[^A-Z0-9_-]/g, '') || 'DEFAULT';
+    }
+
+    function getSharedDocRef(db, classCode) {
+      const clean = getCleanClassCode(classCode);
+      const collectionName = `art_galleries_${clean}`;
+      return doc(db, 'artifacts', appId, 'public', 'data', collectionName, 'classroom_state');
+    }
+
+    // Subscribe to real-time updates for a specific class code
+    window.subscribeToClassCloud = function(classCode) {
+      if (!window.cloudSync.ready || !window.cloudSync.user || !window.cloudSync.db) {
+        updateSyncBadge('error', '🔴 클라우드 설정 대기 중');
+        return;
+      }
+
+      if (window.cloudSync.unsubscribe) {
+        window.cloudSync.unsubscribe();
+        window.cloudSync.unsubscribe = null;
+      }
+
+      const cleanCode = getCleanClassCode(classCode);
+      const docRef = getSharedDocRef(window.cloudSync.db, cleanCode);
+      updateSyncBadge('connecting', '🔄 실시간 동기화 중...');
+
+      window.cloudSync.unsubscribe = onSnapshot(docRef, (snapshot) => {
+        updateSyncBadge('connected', '🟢 실시간 클라우드 연동됨');
+        if (snapshot.exists()) {
+          const data = snapshot.data();
+          window.applyIncomingCloudData(data);
+        } else {
+          // Document doesn't exist yet on cloud; if local has data for this class, push it up
+          if (window.state && (window.state.artists.length > 0 || window.state.guestbook.length > 0)) {
+            window.pushStateToCloud(cleanCode, {
+              classCode: cleanCode,
+              artists: window.state.artists,
+              guestbook: window.state.guestbook
+            });
+          }
+        }
+      }, (error) => {
+        console.error('Firestore onSnapshot error:', error);
+        updateSyncBadge('error', '🔴 연결 오류 (재시도 가능)');
+      });
+    };
+
+    // Push full class state immediately to Firestore
+    window.pushStateToCloud = async function(classCode, payload) {
+      if (!window.cloudSync.ready || !window.cloudSync.user || !window.cloudSync.db) {
+        return;
+      }
+      const cleanCode = getCleanClassCode(classCode);
+      const docRef = getSharedDocRef(window.cloudSync.db, cleanCode);
+      updateSyncBadge('connecting', '🔄 클라우드 저장 중...');
+
+      try {
+        const cleanPayload = {
+          classCode: cleanCode,
+          artists: Array.isArray(payload.artists) ? payload.artists : [],
+          guestbook: Array.isArray(payload.guestbook) ? payload.guestbook : [],
+          updatedAt: Date.now()
+        };
+
+        await setDoc(docRef, cleanPayload);
+        updateSyncBadge('connected', '🟢 실시간 클라우드 연동됨');
+      } catch (err) {
+        console.error('Firestore setDoc failed:', err);
+        updateSyncBadge('error', '🔴 클라우드 저장 오류');
+        showToast('클라우드 동기화 중 오류가 발생했습니다. 이미지 크기를 줄여 다시 시도해 주세요.', '⚠️');
+      }
+    };
+
+    // Manual fetch for refresh button
+    window.forceFetchFromCloud = async function(classCode) {
+      if (!window.cloudSync.ready || !window.cloudSync.user || !window.cloudSync.db) {
+        showToast('클라우드 연결을 확인하고 있습니다...', '🔄');
+        return;
+      }
+      const cleanCode = getCleanClassCode(classCode);
+      const docRef = getSharedDocRef(window.cloudSync.db, cleanCode);
+      updateSyncBadge('connecting', '🔄 최신 데이터 확인 중...');
+
+      try {
+        const snap = await getDoc(docRef);
+        updateSyncBadge('connected', '🟢 실시간 클라우드 연동됨');
+        if (snap.exists()) {
+          window.applyIncomingCloudData(snap.data());
+          showToast('최신 학급 전시관 데이터를 불러왔습니다!', '🟢');
+        } else {
+          showToast('현재 학급은 최신 상태입니다.', '✨');
+        }
+      } catch (err) {
+        console.error('Manual fetch error:', err);
+        updateSyncBadge('error', '🔴 연결 오류');
+      }
+    };
+
+    // Initialize Firebase Auth FIRST, then subscribe
+    async function bootstrapFirebase() {
+      if (!firebaseConfig || !firebaseConfig.apiKey) {
+        updateSyncBadge('error', '🔴 연결 오류 (Firebase 설정 없음)');
+        return;
+      }
+
+      try {
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+
+        window.cloudSync.db = db;
+        window.cloudSync.auth = auth;
+        window.cloudSync.user = auth.currentUser;
+        window.cloudSync.ready = true;
+
+        if (window.state && window.state.classCode) {
+          window.subscribeToClassCloud(window.state.classCode);
+        }
+      } catch (err) {
+        console.error('Firebase init/auth error:', err);
+        updateSyncBadge('error', '🔴 인증 연결 오류');
+      }
+    }
+
+    bootstrapFirebase();
+  </script>
+
+  <!-- =====================================================================
+       MAIN APPLICATION LOGIC (AVATAR, GALLERY, CAMERA, QR, STATE)
+       ===================================================================== -->
+  <script>
+    const AVATAR_OPTIONS = {
+      faceShapes: [
+        { id: 'round', label: '둥근형' },
+        { id: 'chubby', label: '볼통통형' },
+        { id: 'oval', label: '계란형' }
+      ],
+      skinTones: [
+        { id: '#FFE4C9', label: '우유빛 살구' },
+        { id: '#FAD2B0', label: '따뜻한 피치' },
+        { id: '#F1B98E', label: '햇살 베이지' },
+        { id: '#E2A374', label: '카라멜 톤' },
+        { id: '#C68356', label: '구릿빛' },
+        { id: '#9B623E', label: '초코 브라운' }
+      ],
+      hairStyles: [
+        { id: 'bob', label: '단발' },
+        { id: 'curly', label: '뽀글펌' },
+        { id: 'pigtails', label: '양갈래' },
+        { id: 'ponytail', label: '포니테일' },
+        { id: 'spiky', label: '숏컷' },
+        { id: 'bowl', label: '바가지머리' },
+        { id: 'long', label: '긴생머리' },
+        { id: 'buns', label: '만두머리' }
+      ],
+      hairColors: [
+        { id: '#3B2820', label: '다크 초코' },
+        { id: '#7A4928', label: '밤톨 브라운' },
+        { id: '#D98A3C', label: '카라멜 오렌지' },
+        { id: '#E8C55A', label: '레몬 블론드' },
+        { id: '#E06D88', label: '딸기우유 핑크' },
+        { id: '#4E89AE', label: '소다 블루' },
+        { id: '#5B9A68', label: '나뭇잎 그린' }
+      ],
+      eyes: [
+        { id: 'round', label: '초롱눈' },
+        { id: 'happy', label: '반달눈' },
+        { id: 'dot', label: '똘망눈' },
+        { id: 'sleepy', label: '졸린눈' },
+        { id: 'sparkle', label: '별눈' },
+        { id: 'glasses-eye', label: '안경눈' }
+      ],
+      noses: [
+        { id: 'triangle', label: '동숲 세모 코' },
+        { id: 'button', label: '동글 코' },
+        { id: 'freckles', label: '주근깨 코' }
+      ],
+      mouths: [
+        { id: 'smile', label: '방긋 미소' },
+        { id: 'cat', label: '고양이 입' },
+        { id: 'whistle', label: '휘파람 입' },
+        { id: 'blep', label: '메롱 입' }
+      ],
+      outfits: [
+        { id: 'overalls', label: '멜빵바지', color: '#E07A5F' },
+        { id: 'sailor', label: '세일러복', color: '#3B82F6' },
+        { id: 'hoodie', label: '후드티', color: '#F4A261' },
+        { id: 'pinafore', label: '멜빵치마', color: '#EC4899' },
+        { id: 'stripe', label: '줄무늬티', color: '#0EA5E9' },
+        { id: 'explorer', label: '탐험가조끼', color: '#58B07C' }
+      ],
+      accessories: [
+        { id: 'none', label: '없음' },
+        { id: 'leaf-head', label: '나뭇잎 핀' },
+        { id: 'crown', label: '왕관' },
+        { id: 'beret', label: '베레모' },
+        { id: 'flower', label: '꽃핀' },
+        { id: 'ribbon', label: '리본' },
+        { id: 'headphones', label: '헤드폰' }
+      ],
+      avatarBgs: [
+        { id: '#E9F5EE', label: '숲속 민트' },
+        { id: '#FEF3C7', label: '햇살 옐로우' },
+        { id: '#E0F2FE', label: '하늘 구름' },
+        { id: '#FCE7F3', label: '복숭아 핑크' },
+        { id: '#EDE9FE', label: '라벤더 퍼플' }
+      ]
+    };
+
+    const WALL_THEMES = [
+      { id: 'wall-cream-museum', label: '화이트·크림 큐브 미술관', previewColor: '#F6EFE2' },
+      { id: 'wall-brick-studio', label: '따뜻한 우드·벽돌 갤러리', previewColor: '#E8CFC1' },
+      { id: 'wall-sage-botanical', label: '파스텔 숲속 아틀리에', previewColor: '#D4E4D7' },
+      { id: 'wall-ac-meadow', label: '동물의 숲 풀밭 전시장', previewColor: '#86EFAC' },
+      { id: 'wall-starry-night', label: '별밤 미술관', previewColor: '#334155' },
+      { id: 'wall-sakura-pink', label: '벚꽃 정원 전시장', previewColor: '#F9DFE6' }
+    ];
+
+    const FRAME_STYLES = [
+      { id: 'frame-warm-wood', label: '원목 액자' },
+      { id: 'frame-classic-gold', label: '골드 클래식' },
+      { id: 'frame-modern-black', label: '모던 블랙' },
+      { id: 'frame-pastel-pink', label: '파스텔 핑크' },
+      { id: 'frame-cute-mint', label: '민트 액자' },
+      { id: 'frame-pastel-white', label: '화이트 액자' }
+    ];
+
+    const STORAGE_KEY_PREFIX = 'our_class_museum_realtime_v2_';
+
+    window.state = {
+      classCode: 'DEFAULT',
+      currentView: 'lobby',
+      currentArtistId: null,
+      viewingArtistId: null,
+      artists: [],       // Strictly 0 sample artists on initial start
+      guestbook: [],     // Strictly 0 sample entries on initial start
+      customizerDraft: null,
+      customizerEditingId: null,
+      customizerTab: 'face',
+      artworkDraftImg: '',
+      artworkDraftFrame: 'frame-warm-wood',
+      artworkEditingId: null
+    };
+
+    function updateSyncBadge(status, text) {
+      const badge = document.getElementById('sync-status-badge');
+      const label = document.getElementById('sync-status-text');
+      if (!badge || !label) return;
+      label.textContent = text;
+      badge.className = 'sync-badge ' + (
+        status === 'connected' ? 'sync-connected' :
+        status === 'connecting' ? 'sync-connecting' : 'sync-error'
+      );
+    }
+
+    function getInitialClassCode() {
+      const params = new URLSearchParams(window.location.search);
+      const urlCode = params.get('class');
+      if (urlCode && urlCode.trim().length > 0) {
+        return urlCode.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '') || 'DEFAULT';
+      }
+      return localStorage.getItem(STORAGE_KEY_PREFIX + 'last_class') || 'DEFAULT';
+    }
+
+    function loadLocalBackup(classCode) {
+      const code = (classCode || 'DEFAULT').toUpperCase().trim();
+      state.classCode = code;
+      localStorage.setItem(STORAGE_KEY_PREFIX + 'last_class', code);
+
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_PREFIX + 'data_' + code);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state.artists = Array.isArray(parsed.artists) ? parsed.artists : [];
+          state.guestbook = Array.isArray(parsed.guestbook) ? parsed.guestbook : [];
+        } else {
+          state.artists = [];
+          state.guestbook = [];
+        }
+
+        const myId = localStorage.getItem(STORAGE_KEY_PREFIX + 'my_artist_' + code);
+        state.currentArtistId = (myId && state.artists.some(a => a.id === myId)) ? myId : null;
+      } catch (e) {
+        state.artists = [];
+        state.guestbook = [];
+        state.currentArtistId = null;
+      }
+    }
+
+    function saveStateEverywhere() {
+      const code = state.classCode;
+      const payload = {
+        classCode: code,
+        artists: state.artists,
+        guestbook: state.guestbook,
+        updatedAt: Date.now()
+      };
+
+      // 1. LocalStorage backup
+      try {
+        localStorage.setItem(STORAGE_KEY_PREFIX + 'data_' + code, JSON.stringify(payload));
+        if (state.currentArtistId) {
+          localStorage.setItem(STORAGE_KEY_PREFIX + 'my_artist_' + code, state.currentArtistId);
+        } else {
+          localStorage.removeItem(STORAGE_KEY_PREFIX + 'my_artist_' + code);
+        }
+      } catch (e) {
+        console.warn('LocalStorage quota warning:', e);
+      }
+
+      // 2. Push immediately to Cloud Firestore
+      if (window.pushStateToCloud) {
+        window.pushStateToCloud(code, payload);
+      }
+    }
+
+    // Cloud data always takes priority when snapshot arrives
+    window.applyIncomingCloudData = function(cloudData) {
+      if (!cloudData) return;
+
+      state.artists = Array.isArray(cloudData.artists) ? cloudData.artists : [];
+      state.guestbook = Array.isArray(cloudData.guestbook) ? cloudData.guestbook : [];
+
+      const myId = localStorage.getItem(STORAGE_KEY_PREFIX + 'my_artist_' + state.classCode);
+      if (myId && state.artists.some(a => a.id === myId)) {
+        state.currentArtistId = myId;
+      }
+
+      try {
+        localStorage.setItem(STORAGE_KEY_PREFIX + 'data_' + state.classCode, JSON.stringify({
+          classCode: state.classCode,
+          artists: state.artists,
+          guestbook: state.guestbook
+        }));
+      } catch (e) {}
+
+      renderAllViews();
+    };
+
+    function manualForceSync() {
+      if (window.forceFetchFromCloud) {
+        window.forceFetchFromCloud(state.classCode);
+      }
+    }
+
+    function showToast(msg, icon = '✨') {
+      const banner = document.getElementById('toast-banner');
+      document.getElementById('toast-msg').textContent = msg;
+      document.getElementById('toast-icon').textContent = icon;
+      banner.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        banner.classList.add('hidden');
+      }, 2800);
+    }
+
+    // =========================================================================
+    // ANIMAL CROSSING CHARACTER SVG RENDERER
+    // =========================================================================
+    function createDefaultAvatar() {
+      return {
+        faceShape: 'round',
+        skinTone: '#FFE4C9',
+        hairStyle: 'bob',
+        hairColor: '#7A4928',
+        eyes: 'round',
+        nose: 'triangle',
+        mouth: 'smile',
+        outfit: 'overalls',
+        accessory: 'none',
+        avatarBg: '#E9F5EE',
+        wallTheme: 'wall-cream-museum'
+      };
+    }
+
+    function renderAvatarSVG(av) {
+      const a = { ...createDefaultAvatar(), ...(av || {}) };
+
+      let headPath = `<rect x="52" y="46" width="96" height="92" rx="44" fill="${a.skinTone}" stroke="#4A3525" stroke-width="3.5"/>`;
+      if (a.faceShape === 'oval') {
+        headPath = `<rect x="56" y="42" width="88" height="98" rx="42" fill="${a.skinTone}" stroke="#4A3525" stroke-width="3.5"/>`;
+      } else if (a.faceShape === 'chubby') {
+        headPath = `<path d="M54 85 C54 50, 146 50, 146 85 C152 118, 134 138, 100 138 C66 138, 48 118, 54 85 Z" fill="${a.skinTone}" stroke="#4A3525" stroke-width="3.5"/>`;
+      }
+
+      let backHair = '';
+      if (a.hairStyle === 'bob' || a.hairStyle === 'bowl') {
+        backHair = `<rect x="44" y="42" width="112" height="95" rx="45" fill="${a.hairColor}" stroke="#4A3525" stroke-width="3.5"/>`;
+      } else if (a.hairStyle === 'long') {
+        backHair = `<rect x="42" y="44" width="116" height="132" rx="42" fill="${a.hairColor}" stroke="#4A3525" stroke-width="3.5"/>`;
+      } else if (a.hairStyle === 'pigtails') {
+        backHair = `
+          <circle cx="42" cy="82" r="22" fill="${a.hairColor}" stroke="#4A3525" stroke-width="3.5"/>
+          <circle cx="158" cy="82" r="22" fill="${a.hairColor}" stroke="#4A3525" stroke-width="3.5"/>
+        `;
+      } else if (a.hairStyle === 'buns') {
+        backHair = `
+          <circle cx="56" cy="44" r="19" fill="${a.hairColor}" stroke="#4A3525" stroke-width="3.5"/>
+          <circle cx="144" cy="44" r="19" fill="${a.hairColor}" stroke="#4A3525" stroke-width="3.5"/>
+        `;
+      } else if (a.hairStyle === 'ponytail') {
+        backHair = `<path d="M132 45 Q172 42 166 95 Q150 92 136 72 Z" fill="${a.hairColor}" stroke="#4A3525" stroke-width="3.5"/>`;
+      } else if (a.hairStyle === 'curly') {
+        backHair = `
+          <circle cx="52" cy="65" r="20" fill="${a.hairColor}" stroke="#4A3525" stroke-width="3"/>
+          <circle cx="148" cy="65" r="20" fill="${a.hairColor}" stroke="#4A3525" stroke-width="3"/>
+          <circle cx="48" cy="95" r="18" fill="${a.hairColor}" stroke="#4A3525" stroke-width="3"/>
+          <circle cx="152" cy="95" r="18" fill="${a.hairColor}" stroke="#4A3525" stroke-width="3"/>
+        `;
+      }
+
+      let frontHair = '';
+      if (a.hairStyle === 'bowl') {
+        frontHair = `<path d="M50 75 C50 38, 150 38, 150 75 Z" fill="${a.hairColor}" stroke="#4A3525" stroke-width="3.5"/>`;
+      } else if (a.hairStyle === 'bob' || a.hairStyle === 'pigtails' || a.hairStyle === 'long' || a.hairStyle === 'buns') {
+        frontHair = `<path d="M50 78 C50 38, 150 38, 150 78 C134 66, 118 74, 100 66 C82 74, 66 66, 50 78 Z" fill="${a.hairColor}" stroke="#4A3525" stroke-width="3.5"/>`;
+      } else if (a.hairStyle === 'spiky') {
+        frontHair = `<path d="M48 76 L58 38 L78 55 L100 32 L122 55 L142 38 L152 76 C132 64, 68 64, 48 76 Z" fill="${a.hairColor}" stroke="#4A3525" stroke-width="3.5" stroke-linejoin="round"/>`;
+      } else if (a.hairStyle === 'ponytail') {
+        frontHair = `<path d="M50 80 C48 40, 152 40, 150 80 C135 58, 115 62, 106 72 C92 58, 66 62, 50 80 Z" fill="${a.hairColor}" stroke="#4A3525" stroke-width="3.5"/>`;
+      } else if (a.hairStyle === 'curly') {
+        frontHair = `<path d="M48 76 C45 45, 75 34, 100 42 C125 34, 155 45, 152 76 C136 65, 116 70, 100 64 C84 70, 64 65, 48 76 Z" fill="${a.hairColor}" stroke="#4A3525" stroke-width="3.5"/>`;
+      }
+
+      let eyesSVG = '';
+      if (a.eyes === 'round') {
+        eyesSVG = `
+          <ellipse cx="77" cy="92" rx="6.5" ry="8" fill="#2D221B"/>
+          <circle cx="75" cy="89" r="2.5" fill="#FFFFFF"/>
+          <ellipse cx="123" cy="92" rx="6.5" ry="8" fill="#2D221B"/>
+          <circle cx="121" cy="89" r="2.5" fill="#FFFFFF"/>
+        `;
+      } else if (a.eyes === 'happy') {
+        eyesSVG = `
+          <path d="M69 93 Q77 83 85 93" fill="none" stroke="#2D221B" stroke-width="3.8" stroke-linecap="round"/>
+          <path d="M115 93 Q123 83 131 93" fill="none" stroke="#2D221B" stroke-width="3.8" stroke-linecap="round"/>
+        `;
+      } else if (a.eyes === 'dot') {
+        eyesSVG = `
+          <circle cx="77" cy="92" r="5" fill="#2D221B"/>
+          <circle cx="123" cy="92" r="5" fill="#2D221B"/>
+        `;
+      } else if (a.eyes === 'sparkle') {
+        eyesSVG = `
+          <circle cx="77" cy="92" r="8.5" fill="#2D221B"/>
+          <circle cx="74" cy="88" r="3.2" fill="#FFFFFF"/>
+          <circle cx="80" cy="94" r="1.6" fill="#FFFFFF"/>
+          <circle cx="123" cy="92" r="8.5" fill="#2D221B"/>
+          <circle cx="120" cy="88" r="3.2" fill="#FFFFFF"/>
+          <circle cx="126" cy="94" r="1.6" fill="#FFFFFF"/>
+        `;
+      } else if (a.eyes === 'sleepy') {
+        eyesSVG = `
+          <path d="M69 91 L85 91" stroke="#2D221B" stroke-width="3.5" stroke-linecap="round"/>
+          <path d="M71 91 A6 6 0 0 0 83 91" fill="#2D221B"/>
+          <path d="M115 91 L131 91" stroke="#2D221B" stroke-width="3.5" stroke-linecap="round"/>
+          <path d="M117 91 A6 6 0 0 0 129 91" fill="#2D221B"/>
+        `;
+      } else if (a.eyes === 'glasses-eye') {
+        eyesSVG = `
+          <circle cx="77" cy="92" r="5.5" fill="#2D221B"/>
+          <circle cx="123" cy="92" r="5.5" fill="#2D221B"/>
+          <circle cx="77" cy="92" r="13" fill="rgba(255,255,255,0.25)" stroke="#4A3525" stroke-width="3"/>
+          <circle cx="123" cy="92" r="13" fill="rgba(255,255,255,0.25)" stroke="#4A3525" stroke-width="3"/>
+          <line x1="90" y1="92" x2="110" y2="92" stroke="#4A3525" stroke-width="3"/>
+        `;
+      }
+
+      let noseSVG = '';
+      if (a.nose === 'triangle') {
+        noseSVG = `<polygon points="100,97 94,105 106,105" fill="#E76F51" stroke="#4A3525" stroke-width="2" stroke-linejoin="round"/>`;
+      } else if (a.nose === 'button') {
+        noseSVG = `<ellipse cx="100" cy="102" rx="5" ry="3.8" fill="#D98A6C" stroke="#4A3525" stroke-width="2"/>`;
+      } else if (a.nose === 'freckles') {
+        noseSVG = `
+          <polygon points="100,97 94,105 106,105" fill="#F4A261" stroke="#4A3525" stroke-width="2" stroke-linejoin="round"/>
+          <circle cx="72" cy="101" r="1.6" fill="#A96E46"/>
+          <circle cx="78" cy="103" r="1.6" fill="#A96E46"/>
+          <circle cx="122" cy="103" r="1.6" fill="#A96E46"/>
+          <circle cx="128" cy="101" r="1.6" fill="#A96E46"/>
+        `;
+      }
+
+      let mouthSVG = '';
+      if (a.mouth === 'smile') {
+        mouthSVG = `<path d="M91 114 Q100 122 109 114" fill="none" stroke="#4A3525" stroke-width="3" stroke-linecap="round"/>`;
+      } else if (a.mouth === 'cat') {
+        mouthSVG = `<path d="M90 114 Q95 120 100 114 Q105 120 110 114" fill="none" stroke="#4A3525" stroke-width="3" stroke-linecap="round"/>`;
+      } else if (a.mouth === 'whistle') {
+        mouthSVG = `<circle cx="100" cy="116" r="4.5" fill="#E76F51" stroke="#4A3525" stroke-width="2.5"/>`;
+      } else if (a.mouth === 'blep') {
+        mouthSVG = `
+          <path d="M91 114 Q100 120 109 114" fill="none" stroke="#4A3525" stroke-width="3" stroke-linecap="round"/>
+          <path d="M96 116 Q100 126 104 116 Z" fill="#F472B6" stroke="#4A3525" stroke-width="2"/>
+        `;
+      }
+
+      let outfitSVG = '';
+      if (a.outfit === 'overalls') {
+        outfitSVG = `
+          <path d="M52 195 C54 152, 146 152, 148 195 Z" fill="#FDE68A" stroke="#4A3525" stroke-width="3.5"/>
+          <rect x="74" y="166" width="52" height="29" rx="6" fill="#E07A5F" stroke="#4A3525" stroke-width="3"/>
+          <circle cx="81" cy="173" r="3" fill="#FFF"/>
+          <circle cx="119" cy="173" r="3" fill="#FFF"/>
+        `;
+      } else if (a.outfit === 'sailor') {
+        outfitSVG = `
+          <path d="M52 195 C54 152, 146 152, 148 195 Z" fill="#FFFFFF" stroke="#4A3525" stroke-width="3.5"/>
+          <polygon points="76,156 100,176 124,156" fill="#3B82F6" stroke="#4A3525" stroke-width="2.5"/>
+          <polygon points="94,174 106,174 100,185" fill="#EF4444"/>
+        `;
+      } else if (a.outfit === 'hoodie') {
+        outfitSVG = `
+          <path d="M52 195 C54 152, 146 152, 148 195 Z" fill="#F4A261" stroke="#4A3525" stroke-width="3.5"/>
+          <path d="M84 156 Q100 172 116 156" fill="none" stroke="#FFF" stroke-width="4" stroke-linecap="round"/>
+        `;
+      } else if (a.outfit === 'pinafore') {
+        outfitSVG = `
+          <path d="M52 195 C54 152, 146 152, 148 195 Z" fill="#FCE7F3" stroke="#4A3525" stroke-width="3.5"/>
+          <path d="M74 162 L126 162 L134 195 L66 195 Z" fill="#EC4899" stroke="#4A3525" stroke-width="3"/>
+        `;
+      } else if (a.outfit === 'stripe') {
+        outfitSVG = `
+          <path d="M52 195 C54 152, 146 152, 148 195 Z" fill="#FFFFFF" stroke="#4A3525" stroke-width="3.5"/>
+          <path d="M62 172 L138 172 M56 184 L144 184" stroke="#0EA5E9" stroke-width="5"/>
+        `;
+      } else {
+        outfitSVG = `
+          <path d="M52 195 C54 152, 146 152, 148 195 Z" fill="#FEF3C7" stroke="#4A3525" stroke-width="3.5"/>
+          <path d="M72 156 L86 156 L86 195 L64 195 Z" fill="#58B07C" stroke="#4A3525" stroke-width="2.5"/>
+          <path d="M128 156 L114 156 L114 195 L136 195 Z" fill="#58B07C" stroke="#4A3525" stroke-width="2.5"/>
+        `;
+      }
+
+      let accSVG = '';
+      if (a.accessory === 'beret') {
+        accSVG = `<ellipse cx="112" cy="40" rx="34" ry="15" transform="rotate(14 112 40)" fill="#E07A5F" stroke="#4A3525" stroke-width="3"/>`;
+      } else if (a.accessory === 'ribbon') {
+        accSVG = `
+          <polygon points="134,54 120,44 120,64" fill="#EF4444" stroke="#4A3525" stroke-width="2.5"/>
+          <polygon points="134,54 148,44 148,64" fill="#EF4444" stroke="#4A3525" stroke-width="2.5"/>
+          <circle cx="134" cy="54" r="5" fill="#FCD34D" stroke="#4A3525" stroke-width="2"/>
+        `;
+      } else if (a.accessory === 'flower') {
+        accSVG = `
+          <circle cx="136" cy="54" r="9" fill="#F472B6" stroke="#4A3525" stroke-width="2.5"/>
+          <circle cx="136" cy="54" r="4" fill="#FDE047"/>
+        `;
+      } else if (a.accessory === 'headphones') {
+        accSVG = `
+          <path d="M46 92 C46 34, 154 34, 154 92" fill="none" stroke="#3B82F6" stroke-width="6"/>
+          <rect x="38" y="80" width="12" height="26" rx="6" fill="#60A5FA" stroke="#4A3525" stroke-width="2.5"/>
+          <rect x="150" y="80" width="12" height="26" rx="6" fill="#60A5FA" stroke="#4A3525" stroke-width="2.5"/>
+        `;
+      } else if (a.accessory === 'leaf-head') {
+        accSVG = `<path d="M100 42 Q100 24 116 22 Q114 38 100 42 Z" fill="#58B07C" stroke="#4A3525" stroke-width="2.5"/>`;
+      } else if (a.accessory === 'crown') {
+        accSVG = `<polygon points="78,43 83,24 94,35 100,20 106,35 117,24 122,43" fill="#FBBF24" stroke="#4A3525" stroke-width="2.5" stroke-linejoin="round"/>`;
+      }
+
+      return `
+        <svg viewBox="0 0 200 200" style="width:100%; height:100%; display:block;" xmlns="http://www.w3.org/2000/svg">
+          <rect width="200" height="200" fill="${a.avatarBg}"/>
+          <circle cx="28" cy="34" r="5" fill="#FFFFFF" opacity="0.65"/>
+          <circle cx="170" cy="44" r="7" fill="#FFFFFF" opacity="0.55"/>
+          <circle cx="166" cy="148" r="5" fill="#FFFFFF" opacity="0.6"/>
+          ${backHair}
+          ${outfitSVG}
+          <circle cx="51" cy="96" r="11" fill="${a.skinTone}" stroke="#4A3525" stroke-width="3.2"/>
+          <circle cx="149" cy="96" r="11" fill="${a.skinTone}" stroke="#4A3525" stroke-width="3.2"/>
+          ${headPath}
+          <ellipse cx="67" cy="106" rx="8" ry="5" fill="#F48C8C" opacity="0.55"/>
+          <ellipse cx="133" cy="106" rx="8" ry="5" fill="#F48C8C" opacity="0.55"/>
+          ${frontHair}
+          ${eyesSVG}
+          ${noseSVG}
+          ${mouthSVG}
+          ${accSVG}
+        </svg>
+      `;
+    }
+
+    // =========================================================================
+    // NAVIGATION & VIEW RENDERING
+    // =========================================================================
+    function navigateTo(viewName, artistId = null) {
+      state.currentView = viewName;
+      if (artistId) state.viewingArtistId = artistId;
+
+      document.getElementById('view-lobby').classList.toggle('hidden', viewName !== 'lobby');
+      document.getElementById('view-gallery').classList.toggle('hidden', viewName !== 'gallery');
+      document.getElementById('view-teacher').classList.toggle('hidden', viewName !== 'teacher');
+
+      renderAllViews();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function openMyStudioOrRegister() {
+      if (state.currentArtistId && state.artists.some(a => a.id === state.currentArtistId)) {
+        navigateTo('gallery', state.currentArtistId);
+      } else {
+        openArtistCustomizer(null);
+      }
+    }
+
+    function switchArtistAccount() {
+      state.currentArtistId = null;
+      localStorage.removeItem(STORAGE_KEY_PREFIX + 'my_artist_' + state.classCode);
+      renderAllViews();
+      showToast('작가 선택이 해제되었습니다. 새 작가를 등록하거나 내 전시실에서 입장하세요.', '🔄');
+    }
+
+    function renderAllViews() {
+      document.getElementById('header-class-code').textContent = state.classCode;
+      document.getElementById('lobby-class-code-display').textContent = state.classCode;
+
+      const activeBar = document.getElementById('active-artist-bar');
+      const currentArtist = state.artists.find(a => a.id === state.currentArtistId);
+      if (currentArtist) {
+        activeBar.classList.remove('hidden');
+        document.getElementById('bar-avatar').innerHTML = renderAvatarSVG(currentArtist.avatar);
+        document.getElementById('bar-artist-name').textContent = currentArtist.name;
+        document.getElementById('bar-gallery-title').textContent = `(${currentArtist.galleryTitle})`;
+      } else {
+        activeBar.classList.add('hidden');
+      }
+
+      if (state.currentView === 'lobby') renderLobby();
+      if (state.currentView === 'gallery') renderGalleryRoom();
+      if (state.currentView === 'teacher') renderTeacherDashboard();
+    }
+
+    function renderLobby() {
+      const emptyEl = document.getElementById('lobby-empty-state');
+      const containerEl = document.getElementById('lobby-galleries-container');
+      const gridEl = document.getElementById('galleries-grid');
+
+      if (state.artists.length === 0) {
+        emptyEl.classList.remove('hidden');
+        containerEl.classList.add('hidden');
+        return;
+      }
+
+      emptyEl.classList.add('hidden');
+      containerEl.classList.remove('hidden');
+      document.getElementById('artist-count-badge').textContent = `${state.artists.length}개 전시실`;
+
+      gridEl.innerHTML = state.artists.map((artist, index) => {
+        const roomNumber = `${Math.floor(index / 3) + 1}0${(index % 3) + 1}호`;
+        const artCount = (artist.artworks || []).length;
+        const gbCount = state.guestbook.filter(g => g.targetArtistId === artist.id).length;
+        const isMe = artist.id === state.currentArtistId;
+        const latestArt = artCount > 0 ? artist.artworks[artist.artworks.length - 1] : null;
+
+        return `
+          <div onclick="enterArtistGallery('${artist.id}')" class="ac-card ac-card-hover gallery-door-card">
+            <div>
+              <div class="door-top-bar">
+                <span style="padding:2px 10px; border-radius:999px; font-size:0.75rem; font-weight:800; background:#8B5A2B; color:#FFF;">
+                  🚪 ${roomNumber}
+                </span>
+                ${isMe
+                  ? `<span style="padding:2px 10px; border-radius:999px; font-size:0.75rem; font-weight:800; background:#58B07C; color:#FFF;">⭐ 나의 전시실</span>`
+                  : `<span style="font-size:0.76rem; font-weight:800; color:#8C7662;">구경하기 →</span>`}
+              </div>
+
+              <div class="door-body">
+                <div class="door-avatar">${renderAvatarSVG(artist.avatar)}</div>
+                <div style="min-width:0; flex:1;">
+                  <div style="font-size:0.76rem; font-weight:800; color:#58B07C;">작가 ${escapeHTML(artist.name)}</div>
+                  <h4 class="font-jua" style="font-size:1.25rem; color:#4A3525; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; margin-top:2px;">
+                    ${escapeHTML(artist.galleryTitle)}
+                  </h4>
+                  <p style="font-size:0.78rem; color:#7A6655; margin-top:4px; overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical;">
+                    ${escapeHTML(artist.bio || '작품을 감상하고 방명록을 남겨주세요!')}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div class="door-footer">
+              <div style="display:flex; gap:10px;">
+                <span>🖼️ 작품 ${artCount}점</span>
+                <span>📖 방명록 ${gbCount}개</span>
+              </div>
+              ${latestArt
+                ? `<span style="font-size:0.7rem; color:#8C7662; max-width:110px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">최근: ${escapeHTML(latestArt.title)}</span>`
+                : `<span style="font-size:0.7rem; color:#A89683;">전시 준비 중</span>`}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function enterArtistGallery(artistId) {
+      navigateTo('gallery', artistId);
+    }
+
+    function renderGalleryRoom() {
+      const artistIndex = state.artists.findIndex(a => a.id === state.viewingArtistId);
+      if (artistIndex === -1) {
+        navigateTo('lobby');
+        return;
+      }
+
+      const artist = state.artists[artistIndex];
+      const roomNumber = `${Math.floor(artistIndex / 3) + 1}0${(artistIndex % 3) + 1}호`;
+      const artworks = artist.artworks || [];
+      const roomGuestbook = state.guestbook.filter(g => g.targetArtistId === artist.id);
+
+      document.getElementById('gallery-artist-avatar').innerHTML = renderAvatarSVG(artist.avatar);
+      document.getElementById('gallery-floor-label').textContent = roomNumber;
+      document.getElementById('gallery-room-title').textContent = artist.galleryTitle;
+      document.getElementById('gallery-artist-bio').textContent = `${artist.name} 작가 · ${artist.bio || '나만의 작은 미술관에 오신 것을 환영합니다!'}`;
+      document.getElementById('gallery-stat-artworks').textContent = `${artworks.length}점`;
+      document.getElementById('gallery-stat-guestbook').textContent = `${roomGuestbook.length}개`;
+
+      const ownerControls = document.getElementById('gallery-owner-controls');
+      const isOwner = state.currentArtistId === artist.id;
+      ownerControls.classList.toggle('hidden', !isOwner);
+
+      const wallEl = document.getElementById('exhibition-wall-canvas');
+      WALL_THEMES.forEach(t => wallEl.classList.remove(t.id));
+      const activeTheme = WALL_THEMES.find(t => t.id === artist.avatar?.wallTheme) || WALL_THEMES[0];
+      wallEl.classList.add(activeTheme.id);
+      document.getElementById('wall-theme-badge').textContent = activeTheme.label;
+
+      const slotsGrid = document.getElementById('wall-slots-grid');
+      let slotsHTML = '';
+
+      for (let slotIdx = 0; slotIdx < 6; slotIdx++) {
+        const art = artworks.find(item => Number(item.slot) === slotIdx);
+        if (art) {
+          slotsHTML += `
+            <div class="spotlight">
+              <div onclick="openLightbox('${artist.id}', '${art.id}')" class="${art.frame || 'frame-warm-wood'}" style="cursor:pointer; max-width:270px; width:100%;">
+                <div class="artwork-aspect">
+                  <img src="${art.imageData}" alt="${escapeHTML(art.title)}" />
+                </div>
+              </div>
+              <div class="museum-placard">
+                <div style="font-weight:800; font-size:0.9rem; color:#3D312A;">${escapeHTML(art.title)}</div>
+                <p style="font-size:0.78rem; color:#6B5644; margin-top:4px; line-height:1.4;">${escapeHTML(art.description || '작품 설명이 없습니다.')}</p>
+                ${isOwner ? `
+                  <button type="button" onclick="openArtworkModal('${art.id}')" style="margin-top:8px; padding:3px 10px; border-radius:999px; background:#FAF3E3; border:1px solid #D8C7A8; font-size:0.72rem; font-weight:700; color:#6B5644; cursor:pointer;">
+                    ✏️ 액자·설명 수정
+                  </button>
+                ` : ''}
+              </div>
+            </div>
+          `;
+        } else {
+          slotsHTML += `
+            <div style="display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:220px;">
+              ${isOwner ? `
+                <button type="button" onclick="openArtworkModalForSlot(${slotIdx})" class="empty-wall-slot-btn">
+                  <span style="font-size:1.8rem;">➕</span>
+                  <span class="font-jua" style="font-size:1rem;">${slotIdx + 1}번 벽면에 작품 걸기</span>
+                  <span style="font-size:0.72rem; opacity:0.8;">사진 찍기 / 액자 선택</span>
+                </button>
+              ` : `
+                <div class="empty-wall-slot-guest">
+                  <span>${slotIdx + 1}번 전시 공간</span>
+                  <span style="font-size:0.68rem; font-weight:400; margin-top:2px;">비어 있음</span>
+                </div>
+              `}
+            </div>
+          `;
+        }
+      }
+      slotsGrid.innerHTML = slotsHTML;
+
+      const currentStudent = state.artists.find(a => a.id === state.currentArtistId);
+      const gbAuthorInput = document.getElementById('gb-author-name');
+      if (currentStudent && !gbAuthorInput.value) {
+        gbAuthorInput.value = currentStudent.name;
+      }
+
+      const gbListEl = document.getElementById('guestbook-list');
+      if (roomGuestbook.length === 0) {
+        gbListEl.innerHTML = `
+          <div style="text-align:center; padding:28px; font-size:0.86rem; color:#8C7662; background:#FAF6EE; border-radius:16px; border:1px dashed var(--shadow-warm);">
+            아직 남겨진 방명록이 없어요. 첫 번째 감상평을 남겨보세요! ✍️
+          </div>
+        `;
+      } else {
+        gbListEl.innerHTML = [...roomGuestbook].reverse().map(entry => {
+          const visitorArtist = state.artists.find(a => a.id === entry.authorArtistId);
+          const avatarHtml = visitorArtist
+            ? renderAvatarSVG(visitorArtist.avatar)
+            : `<div style="width:100%; height:100%; background:#FEF3C7; display:flex; align-items:center; justify-content:center; font-size:1.2rem;">🐣</div>`;
+
+          return `
+            <div class="gb-entry-card">
+              <div style="width:44px; height:44px; border-radius:50%; border:2px solid var(--border-warm); overflow:hidden; flex-shrink:0; background:#FFF;">
+                ${avatarHtml}
+              </div>
+              <div style="flex:1; min-width:0;">
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+                  <span style="font-weight:800; font-size:0.88rem; color:#4A3525;">${escapeHTML(entry.authorName)}</span>
+                  <span style="font-size:0.72rem; color:#9C8875;">${formatTime(entry.createdAt)}</span>
+                </div>
+                <p style="font-size:0.88rem; color:#5C4033; margin-top:4px; word-break:break-word;">${escapeHTML(entry.message)}</p>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    // =========================================================================
+    // CHARACTER & GALLERY CUSTOMIZER
+    // =========================================================================
+    function openArtistCustomizer(artistId) {
+      state.customizerEditingId = artistId;
+      state.customizerTab = 'face';
+
+      if (artistId) {
+        const existing = state.artists.find(a => a.id === artistId);
+        if (!existing) return;
+        document.getElementById('customizer-modal-title').textContent = '🧸 내 캐릭터 & 전시실 꾸미기';
+        document.getElementById('cust-name').value = existing.name;
+        document.getElementById('cust-gallery-title').value = existing.galleryTitle;
+        document.getElementById('cust-bio').value = existing.bio || '';
+        state.customizerDraft = { ...createDefaultAvatar(), ...(existing.avatar || {}) };
+      } else {
+        document.getElementById('customizer-modal-title').textContent = '➕ 새 작가 등록 & 캐릭터 꾸미기';
+        document.getElementById('cust-name').value = '';
+        document.getElementById('cust-gallery-title').value = '';
+        document.getElementById('cust-bio').value = '';
+        state.customizerDraft = createDefaultAvatar();
+      }
+
+      updateCustomizerPreview();
+      setCustTab('face');
+      openModal('modal-customizer');
+    }
+
+    function updateCustomizerPreview() {
+      document.getElementById('customizer-avatar-preview').innerHTML = renderAvatarSVG(state.customizerDraft);
+    }
+
+    function randomizeCharacter() {
+      const pick = (arr) => arr[Math.floor(Math.random() * arr.length)].id;
+      state.customizerDraft = {
+        faceShape: pick(AVATAR_OPTIONS.faceShapes),
+        skinTone: pick(AVATAR_OPTIONS.skinTones),
+        hairStyle: pick(AVATAR_OPTIONS.hairStyles),
+        hairColor: pick(AVATAR_OPTIONS.hairColors),
+        eyes: pick(AVATAR_OPTIONS.eyes),
+        nose: pick(AVATAR_OPTIONS.noses),
+        mouth: pick(AVATAR_OPTIONS.mouths),
+        outfit: pick(AVATAR_OPTIONS.outfits),
+        accessory: pick(AVATAR_OPTIONS.accessories),
+        avatarBg: pick(AVATAR_OPTIONS.avatarBgs),
+        wallTheme: state.customizerDraft?.wallTheme || 'wall-cream-museum'
+      };
+      updateCustomizerPreview();
+      setCustTab(state.customizerTab);
+    }
+
+    function setCustTab(tabName) {
+      state.customizerTab = tabName;
+      document.querySelectorAll('.cust-tab-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === tabName);
+      });
+
+      const panel = document.getElementById('cust-options-panel');
+      const d = state.customizerDraft;
+
+      if (tabName === 'face') {
+        panel.innerHTML = `
+          <div>
+            <div class="field-label">얼굴형</div>
+            <div class="option-grid">
+              ${AVATAR_OPTIONS.faceShapes.map(opt => `
+                <button type="button" onclick="updateDraftField('faceShape', '${opt.id}')" class="opt-chip ${d.faceShape === opt.id ? 'selected' : ''}">${opt.label}</button>
+              `).join('')}
+            </div>
+          </div>
+          <div>
+            <div class="field-label">피부색</div>
+            <div class="option-grid">
+              ${AVATAR_OPTIONS.skinTones.map(opt => `
+                <button type="button" onclick="updateDraftField('skinTone', '${opt.id}')" class="opt-chip ${d.skinTone === opt.id ? 'selected' : ''}">
+                  <span class="swatch-dot" style="background:${opt.id}"></span>${opt.label}
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      } else if (tabName === 'hair') {
+        panel.innerHTML = `
+          <div>
+            <div class="field-label">헤어스타일</div>
+            <div class="option-grid">
+              ${AVATAR_OPTIONS.hairStyles.map(opt => `
+                <button type="button" onclick="updateDraftField('hairStyle', '${opt.id}')" class="opt-chip ${d.hairStyle === opt.id ? 'selected' : ''}">${opt.label}</button>
+              `).join('')}
+            </div>
+          </div>
+          <div>
+            <div class="field-label">머리 색상</div>
+            <div class="option-grid">
+              ${AVATAR_OPTIONS.hairColors.map(opt => `
+                <button type="button" onclick="updateDraftField('hairColor', '${opt.id}')" class="opt-chip ${d.hairColor === opt.id ? 'selected' : ''}">
+                  <span class="swatch-dot" style="background:${opt.id}"></span>${opt.label}
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      } else if (tabName === 'eyes') {
+        panel.innerHTML = `
+          <div>
+            <div class="field-label">눈 모양</div>
+            <div class="option-grid">
+              ${AVATAR_OPTIONS.eyes.map(opt => `
+                <button type="button" onclick="updateDraftField('eyes', '${opt.id}')" class="opt-chip ${d.eyes === opt.id ? 'selected' : ''}">${opt.label}</button>
+              `).join('')}
+            </div>
+          </div>
+          <div>
+            <div class="field-label">코 모양 (동물의 숲 세모 코)</div>
+            <div class="option-grid">
+              ${AVATAR_OPTIONS.noses.map(opt => `
+                <button type="button" onclick="updateDraftField('nose', '${opt.id}')" class="opt-chip ${d.nose === opt.id ? 'selected' : ''}">${opt.label}</button>
+              `).join('')}
+            </div>
+          </div>
+          <div>
+            <div class="field-label">입 모양</div>
+            <div class="option-grid">
+              ${AVATAR_OPTIONS.mouths.map(opt => `
+                <button type="button" onclick="updateDraftField('mouth', '${opt.id}')" class="opt-chip ${d.mouth === opt.id ? 'selected' : ''}">${opt.label}</button>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      } else if (tabName === 'outfit') {
+        panel.innerHTML = `
+          <div>
+            <div class="field-label">의상 선택</div>
+            <div class="option-grid">
+              ${AVATAR_OPTIONS.outfits.map(opt => `
+                <button type="button" onclick="updateDraftField('outfit', '${opt.id}')" class="opt-chip ${d.outfit === opt.id ? 'selected' : ''}">
+                  <span class="swatch-dot" style="background:${opt.color}"></span>${opt.label}
+                </button>
+              `).join('')}
+            </div>
+          </div>
+          <div>
+            <div class="field-label">모자 & 액세서리</div>
+            <div class="option-grid">
+              ${AVATAR_OPTIONS.accessories.map(opt => `
+                <button type="button" onclick="updateDraftField('accessory', '${opt.id}')" class="opt-chip ${d.accessory === opt.id ? 'selected' : ''}">${opt.label}</button>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      } else if (tabName === 'room') {
+        panel.innerHTML = `
+          <div>
+            <div class="field-label">캐릭터 프로필 배경색</div>
+            <div class="option-grid">
+              ${AVATAR_OPTIONS.avatarBgs.map(opt => `
+                <button type="button" onclick="updateDraftField('avatarBg', '${opt.id}')" class="opt-chip ${d.avatarBg === opt.id ? 'selected' : ''}">
+                  <span class="swatch-dot" style="background:${opt.id}"></span>${opt.label}
+                </button>
+              `).join('')}
+            </div>
+          </div>
+          <div>
+            <div class="field-label">나만의 전시장 벽지 & 바닥 테마</div>
+            <div class="option-grid" style="grid-template-columns:repeat(auto-fill, minmax(170px, 1fr));">
+              ${WALL_THEMES.map(opt => `
+                <button type="button" onclick="updateDraftField('wallTheme', '${opt.id}')" class="opt-chip ${d.wallTheme === opt.id ? 'selected' : ''}" style="justify-content:flex-start;">
+                  <span class="swatch-dot" style="border-radius:4px; background:${opt.previewColor}"></span>${opt.label}
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    function updateDraftField(field, value) {
+      state.customizerDraft[field] = value;
+      updateCustomizerPreview();
+      setCustTab(state.customizerTab);
+    }
+
+    function saveArtistProfile() {
+      const name = document.getElementById('cust-name').value.trim();
+      const galleryTitle = document.getElementById('cust-gallery-title').value.trim();
+      const bio = document.getElementById('cust-bio').value.trim();
+
+      if (!name) {
+        showToast('작가 이름(학생 이름)을 입력해 주세요!', '✏️');
+        document.getElementById('cust-name').focus();
+        return;
+      }
+
+      const finalGalleryTitle = galleryTitle || `${name}의 작은 미술관`;
+
+      if (state.customizerEditingId) {
+        const idx = state.artists.findIndex(a => a.id === state.customizerEditingId);
+        if (idx !== -1) {
+          state.artists[idx] = {
+            ...state.artists[idx],
+            name,
+            galleryTitle: finalGalleryTitle,
+            bio,
+            avatar: { ...state.customizerDraft },
+            updatedAt: Date.now()
+          };
+          state.currentArtistId = state.artists[idx].id;
+        }
+      } else {
+        const newArtist = {
+          id: 'artist_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          name,
+          galleryTitle: finalGalleryTitle,
+          bio,
+          avatar: { ...state.customizerDraft },
+          artworks: [],
+          createdAt: Date.now(),
+          updatedAt: Date.now()
+        };
+        state.artists.push(newArtist);
+        state.currentArtistId = newArtist.id;
+      }
+
+      saveStateEverywhere();
+      closeModal('modal-customizer');
+      navigateTo('gallery', state.currentArtistId);
+      showToast(`${name} 작가의 전시실이 실시간 등록되었습니다!`, '🎉');
+    }
+
+    // =========================================================================
+    // ARTWORK CAMERA UPLOAD, 700PX COMPRESSION & FRAMING
+    // =========================================================================
+    function openArtworkModalForSlot(slotIndex) {
+      openArtworkModal(null, slotIndex);
+    }
+
+    function openArtworkModal(artworkId = null, defaultSlot = null) {
+      const artist = state.artists.find(a => a.id === state.currentArtistId);
+      if (!artist) {
+        showToast('먼저 새 작가를 등록해 주세요!', '🎨');
+        return;
+      }
+
+      state.artworkEditingId = artworkId;
+      const deleteBtn = document.getElementById('btn-delete-artwork');
+
+      if (artworkId) {
+        const art = (artist.artworks || []).find(item => item.id === artworkId);
+        if (!art) return;
+        document.getElementById('artwork-modal-title').textContent = '✏️ 작품 액자 및 설명 수정';
+        state.artworkDraftImg = art.imageData;
+        state.artworkDraftFrame = art.frame || 'frame-warm-wood';
+        document.getElementById('art-slot-select').value = String(art.slot);
+        document.getElementById('art-title-input').value = art.title;
+        document.getElementById('art-desc-input').value = art.description || '';
+        deleteBtn.classList.remove('hidden');
+      } else {
+        document.getElementById('artwork-modal-title').textContent = '📸 새 작품 촬영 및 액자 설치';
+        state.artworkDraftImg = '';
+        state.artworkDraftFrame = 'frame-warm-wood';
+        let targetSlot = defaultSlot;
+        if (targetSlot === null) {
+          const usedSlots = new Set((artist.artworks || []).map(a => Number(a.slot)));
+          targetSlot = [0, 1, 2, 3, 4, 5].find(s => !usedSlots.has(s)) ?? 0;
+        }
+        document.getElementById('art-slot-select').value = String(targetSlot);
+        document.getElementById('art-title-input').value = '';
+        document.getElementById('art-desc-input').value = '';
+        deleteBtn.classList.add('hidden');
+      }
+
+      renderFrameSelectorGrid();
+      refreshArtworkPreviewUI();
+      updatePlacardPreview();
+      openModal('modal-artwork');
+    }
+
+    function renderFrameSelectorGrid() {
+      const grid = document.getElementById('frame-options-grid');
+      grid.innerHTML = FRAME_STYLES.map(f => `
+        <button type="button" onclick="selectArtworkFrame('${f.id}')" class="opt-chip ${state.artworkDraftFrame === f.id ? 'selected' : ''}">
+          ${f.label}
+        </button>
+      `).join('');
+    }
+
+    function selectArtworkFrame(frameId) {
+      state.artworkDraftFrame = frameId;
+      const previewBox = document.getElementById('artwork-frame-preview');
+      FRAME_STYLES.forEach(f => previewBox.classList.remove(f.id));
+      previewBox.classList.add(frameId);
+      renderFrameSelectorGrid();
+    }
+
+    function refreshArtworkPreviewUI() {
+      const imgEl = document.getElementById('artwork-preview-img');
+      const phEl = document.getElementById('artwork-preview-placeholder');
+      const previewBox = document.getElementById('artwork-frame-preview');
+
+      FRAME_STYLES.forEach(f => previewBox.classList.remove(f.id));
+      previewBox.classList.add(state.artworkDraftFrame);
+
+      if (state.artworkDraftImg) {
+        imgEl.src = state.artworkDraftImg;
+        imgEl.classList.remove('hidden');
+        phEl.classList.add('hidden');
+      } else {
+        imgEl.src = '';
+        imgEl.classList.add('hidden');
+        phEl.classList.remove('hidden');
+      }
+    }
+
+    function updatePlacardPreview() {
+      const t = document.getElementById('art-title-input').value.trim();
+      const d = document.getElementById('art-desc-input').value.trim();
+      document.getElementById('placard-preview-title').textContent = t || '작품 제목';
+      document.getElementById('placard-preview-desc').textContent = d || '작품 설명이 여기에 표시됩니다';
+    }
+
+    // Compress uploaded image to <= 700px JPEG (quality 0.72) for fast Firestore sync
+    function handleArtworkImageFile(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = new Image();
+        img.onload = function() {
+          const canvas = document.createElement('canvas');
+          const MAX_DIM = 700;
+          let width = img.width;
+          let height = img.height;
+
+          if (width > height && width > MAX_DIM) {
+            height = Math.round((height * MAX_DIM) / width);
+            width = MAX_DIM;
+          } else if (height > MAX_DIM) {
+            width = Math.round((width * MAX_DIM) / height);
+            height = MAX_DIM;
+          }
+
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, width, height);
+
+          state.artworkDraftImg = canvas.toDataURL('image/jpeg', 0.72);
+          refreshArtworkPreviewUI();
+          showToast('작품 사진이 자동 압축되어 준비되었습니다!', '📸');
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function saveArtworkItem() {
+      const artist = state.artists.find(a => a.id === state.currentArtistId);
+      if (!artist) return;
+
+      const title = document.getElementById('art-title-input').value.trim();
+      const description = document.getElementById('art-desc-input').value.trim();
+      const slot = Number(document.getElementById('art-slot-select').value);
+
+      if (!state.artworkDraftImg) {
+        showToast('먼저 작품 사진을 촬영하거나 선택해 주세요!', '📷');
+        return;
+      }
+      if (!title) {
+        showToast('작품 제목을 입력해 주세요!', '✏️');
+        document.getElementById('art-title-input').focus();
+        return;
+      }
+
+      if (!Array.isArray(artist.artworks)) artist.artworks = [];
+
+      artist.artworks = artist.artworks.filter(item => {
+        if (state.artworkEditingId && item.id === state.artworkEditingId) return true;
+        return Number(item.slot) !== slot;
+      });
+
+      if (state.artworkEditingId) {
+        const idx = artist.artworks.findIndex(item => item.id === state.artworkEditingId);
+        if (idx !== -1) {
+          artist.artworks[idx] = {
+            ...artist.artworks[idx],
+            title,
+            description,
+            frame: state.artworkDraftFrame,
+            slot,
+            imageData: state.artworkDraftImg,
+            updatedAt: Date.now()
+          };
+        }
+      } else {
+        artist.artworks.push({
+          id: 'art_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          title,
+          description,
+          frame: state.artworkDraftFrame,
+          slot,
+          imageData: state.artworkDraftImg,
+          createdAt: Date.now()
+        });
+      }
+
+      artist.updatedAt = Date.now();
+      saveStateEverywhere();
+      closeModal('modal-artwork');
+      renderGalleryRoom();
+      showToast('작품이 액자에 담겨 실시간 전시되었습니다!', '🖼️');
+    }
+
+    function deleteCurrentEditingArtwork() {
+      const artist = state.artists.find(a => a.id === state.currentArtistId);
+      if (!artist || !state.artworkEditingId) return;
+
+      artist.artworks = (artist.artworks || []).filter(item => item.id !== state.artworkEditingId);
+      artist.updatedAt = Date.now();
+      saveStateEverywhere();
+      closeModal('modal-artwork');
+      renderGalleryRoom();
+      showToast('작품을 벽면에서 내렸습니다.', '🗑️');
+    }
+
+    function openLightbox(artistId, artworkId) {
+      const artist = state.artists.find(a => a.id === artistId);
+      if (!artist) return;
+      const art = (artist.artworks || []).find(item => item.id === artworkId);
+      if (!art) return;
+
+      const frameEl = document.getElementById('lightbox-frame');
+      FRAME_STYLES.forEach(f => frameEl.classList.remove(f.id));
+      frameEl.classList.add(art.frame || 'frame-warm-wood');
+
+      document.getElementById('lightbox-img').src = art.imageData;
+      document.getElementById('lightbox-title').textContent = art.title;
+      document.getElementById('lightbox-artist').textContent = `작가: ${artist.name} (${artist.galleryTitle})`;
+      document.getElementById('lightbox-desc').textContent = art.description || '작가 설명이 등록되지 않은 작품입니다.';
+
+      openModal('modal-lightbox');
+    }
+
+    // =========================================================================
+    // VISITOR GUESTBOOK
+    // =========================================================================
+    function submitGuestbookEntry(event) {
+      event.preventDefault();
+      const targetArtistId = state.viewingArtistId;
+      if (!targetArtistId) return;
+
+      const authorName = document.getElementById('gb-author-name').value.trim();
+      const message = document.getElementById('gb-message').value.trim();
+      if (!authorName || !message) return;
+
+      state.guestbook.push({
+        id: 'gb_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        targetArtistId,
+        authorArtistId: state.currentArtistId || null,
+        authorName,
+        message,
+        createdAt: Date.now()
+      });
+
+      document.getElementById('gb-message').value = '';
+      saveStateEverywhere();
+      renderGalleryRoom();
+      showToast('방명록에 감상평이 실시간 등록되었습니다!', '💌');
+    }
+
+    // =========================================================================
+    // TEACHER CLASS CODE, QR CODE & DASHBOARD
+    // =========================================================================
+    function openTeacherModal() {
+      document.getElementById('teacher-class-input').value = state.classCode;
+      renderQRCode(state.classCode);
+      openModal('modal-teacher');
+    }
+
+    function generateRandomClassCode() {
+      const prefixes = ['ART', 'MUSEUM', 'CLASS', 'STAR', 'DRAW'];
+      const prefix = prefixes[Math.floor(Math.random() * prefixes.length)];
+      const num = Math.floor(100 + Math.random() * 900);
+      const code = `${prefix}${num}`;
+      document.getElementById('teacher-class-input').value = code;
+      applyTeacherClassCode();
+    }
+
+    function applyTeacherClassCode() {
+      const raw = document.getElementById('teacher-class-input').value.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+      if (!raw) {
+        showToast('영문 또는 숫자로 학급코드를 입력해 주세요.', '⚠️');
+        return;
+      }
+      switchClassCode(raw);
+      renderQRCode(raw);
+      showToast(`학급코드 [${raw}]가 적용되었습니다!`, '🔑');
+    }
+
+    function switchClassCode(newCode) {
+      const clean = (newCode || 'DEFAULT').toUpperCase().trim().replace(/[^A-Z0-9_-]/g, '') || 'DEFAULT';
+      try {
+        const url = new URL(window.location.href);
+        url.searchParams.set('class', clean);
+        window.history.replaceState({}, '', url.toString());
+      } catch (e) {}
+
+      loadLocalBackup(clean);
+      if (window.subscribeToClassCloud) {
+        window.subscribeToClassCloud(clean);
+      }
+      renderAllViews();
+    }
+
+    function getStudentJoinUrl(classCode) {
+      try {
+        const url = new URL(window.location.href);
+        url.searchParams.set('class', classCode);
+        return url.toString();
+      } catch (e) {
+        return `${window.location.origin}${window.location.pathname}?class=${encodeURIComponent(classCode)}`;
+      }
+    }
+
+    function renderQRCode(classCode) {
+      const container = document.getElementById('qrcode-container');
+      container.innerHTML = '';
+      const joinUrl = getStudentJoinUrl(classCode);
+
+      document.getElementById('qr-code-label').textContent = `학급코드: ${classCode}`;
+      document.getElementById('qr-url-text').textContent = joinUrl;
+
+      if (typeof QRCode !== 'undefined') {
+        new QRCode(container, {
+          text: joinUrl,
+          width: 190,
+          height: 190,
+          colorDark: '#3D312A',
+          colorLight: '#FFFFFF',
+          correctLevel: QRCode.CorrectLevel.M
+        });
+      }
+    }
+
+    function copyJoinUrl() {
+      const url = getStudentJoinUrl(state.classCode);
+      const tempInput = document.createElement('input');
+      tempInput.value = url;
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      document.execCommand('copy');
+      document.body.removeChild(tempInput);
+      showToast('학생 초대 링크가 클립보드에 복사되었습니다!', '📋');
+    }
+
+    function openTeacherDashboard() {
+      closeModal('modal-teacher');
+      navigateTo('teacher');
+    }
+
+    function renderTeacherDashboard() {
+      document.getElementById('td-class-code').textContent = state.classCode;
+      document.getElementById('td-total-artists').textContent = `${state.artists.length}명`;
+
+      const totalArtworks = state.artists.reduce((acc, a) => acc + (a.artworks?.length || 0), 0);
+      document.getElementById('td-total-artworks').textContent = `${totalArtworks}점`;
+      document.getElementById('td-total-guestbook').textContent = `${state.guestbook.length}개`;
+
+      const tbody = document.getElementById('teacher-students-tbody');
+      if (state.artists.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="6" style="padding:36px 16px; text-align:center; color:#8C7662;">
+              아직 입장한 학생 작가가 없습니다. 상단의 <strong>학급 QR 코드</strong>를 학생들에게 보여주세요!
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = state.artists.map(artist => {
+        const artCount = (artist.artworks || []).length;
+        const gbCount = state.guestbook.filter(g => g.targetArtistId === artist.id).length;
+        return `
+          <tr>
+            <td>
+              <div style="display:flex; align-items:center; gap:10px;">
+                <div style="width:40px; height:40px; border-radius:50%; border:2px solid var(--border-warm); overflow:hidden; background:#FFF; flex-shrink:0;">
+                  ${renderAvatarSVG(artist.avatar)}
+                </div>
+                <span style="font-weight:800; color:#3D312A;">${escapeHTML(artist.name)}</span>
+              </div>
+            </td>
+            <td style="font-weight:600; color:#5C4033;">${escapeHTML(artist.galleryTitle)}</td>
+            <td>
+              <span style="padding:3px 10px; border-radius:999px; font-size:0.75rem; font-weight:800; background:${artCount > 0 ? '#D1FAE5' : '#F3F4F6'}; color:${artCount > 0 ? '#065F46' : '#6B7280'};">
+                ${artCount} / 6점
+              </span>
+            </td>
+            <td style="font-weight:800; color:#E07A5F;">${gbCount}개</td>
+            <td style="font-size:0.78rem; color:#8C7662;">${formatTime(artist.updatedAt || artist.createdAt)}</td>
+            <td style="text-align:right; white-space:nowrap;">
+              <button type="button" onclick="enterArtistGallery('${artist.id}')" class="ac-btn ac-btn-green ac-btn-sm" style="padding:4px 10px; font-size:0.75rem;">
+                전시실 보기
+              </button>
+              <button type="button" onclick="teacherRemoveArtist('${artist.id}')" class="ac-btn ac-btn-red ac-btn-sm" style="padding:4px 10px; font-size:0.75rem; margin-left:4px;">
+                삭제
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function teacherRemoveArtist(artistId) {
+      state.artists = state.artists.filter(a => a.id !== artistId);
+      state.guestbook = state.guestbook.filter(g => g.targetArtistId !== artistId);
+      if (state.currentArtistId === artistId) state.currentArtistId = null;
+      saveStateEverywhere();
+      renderTeacherDashboard();
+      showToast('해당 작가 전시관이 삭제되었습니다.', '🗑️');
+    }
+
+    function confirmResetClassData() {
+      state.artists = [];
+      state.guestbook = [];
+      state.currentArtistId = null;
+      saveStateEverywhere();
+      renderTeacherDashboard();
+      showToast('현재 학급의 모든 데이터가 초기화되었습니다.', '✨');
+    }
+
+    function openJoinClassModal() {
+      document.getElementById('student-class-input').value = state.classCode === 'DEFAULT' ? '' : state.classCode;
+      openModal('modal-join-class');
+    }
+
+    function submitStudentClassCode() {
+      const raw = document.getElementById('student-class-input').value.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+      if (!raw) {
+        showToast('학급코드를 입력해 주세요!', '🔑');
+        return;
+      }
+      switchClassCode(raw);
+      closeModal('modal-join-class');
+      navigateTo('lobby');
+      showToast(`[${raw}] 학급 미술관에 실시간 입장했습니다!`, '🏫');
+    }
+
+    // =========================================================================
+    // HELPERS & INITIALIZATION
+    // =========================================================================
+    function openModal(id) {
+      document.getElementById(id).classList.remove('hidden');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    function escapeHTML(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function formatTime(ts) {
+      if (!ts) return '';
+      const d = new Date(ts);
+      const hh = String(d.getHours()).padStart(2, '0');
+      const mm = String(d.getMinutes()).padStart(2, '0');
+      return `${d.getMonth() + 1}/${d.getDate()} ${hh}:${mm}`;
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      const initialCode = getInitialClassCode();
+      loadLocalBackup(initialCode);
+      renderAllViews();
+      if (window.subscribeToClassCloud) {
+        window.subscribeToClassCloud(initialCode);
+      }
+    });
+  </script>
+</body>
+</html>
